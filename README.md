@@ -1,0 +1,87 @@
+# AOG Hymnal
+
+The Assemblies of God Zimbabwe hymnal — 168 hymns and 5 mission songs in isiZulu,
+chiShona and English, built to be read in a pew in poor light.
+
+## Quick start
+
+```bash
+npm install
+npm run content:build   # generates assets/content/hymnal.db (not committed)
+npm start
+```
+
+`content:build` must run before the first launch — the hymnal database is a
+build artifact, not a checked-in binary.
+
+## Scripts
+
+| Command                   | What it does                                                     |
+| ------------------------- | ---------------------------------------------------------------- |
+| `npm start`               | Expo dev server                                                   |
+| `npm run content:build`   | Parses `content/source/*` into a validated SQLite + FTS5 database |
+| `npm run assets:optimize` | Regenerates icons and splash from `design/source-emblem.png`      |
+| `npm run verify`          | Typecheck, lint and test — what CI runs                           |
+
+## Architecture
+
+```
+app/                  routes only (expo-router); no business logic
+  (tabs)/             Hymns · Mission Songs · Favourites · Settings
+  song/[id].tsx       the reader
+  search.tsx          full-screen search
+src/
+  components/         presentational primitives, no data access
+  features/           screen logic shared between routes
+  lib/
+    db/               content database, repository, FTS query building
+    store/            zustand slices, persisted synchronously
+    theme/            the single source of colour, spacing and type
+    a11y/             reduce-motion, screen-reader, announcements
+scripts/              build-time tooling (plain Node, no transpile step)
+content/source/       the original hymn text — the input to content:build
+```
+
+### Content is data, not code
+
+Hymns live in a SQLite database built from `content/source/`. The build script
+splits each hymn into structured verses, and **fails the build** if it cannot
+classify a line or if a single character of hymn text would be lost. That check
+runs in CI.
+
+Structured verses are what make the rest work: verse-level selection and copy,
+distinct chorus styling, per-hymn language tags, and FTS5 search that folds
+diacritics — so a query typed on a plain keyboard finds accented text.
+
+### Adding or correcting a hymn
+
+1. Edit `content/source/HymnsData.ts`.
+2. `npm run content:build` — it will refuse anything it cannot parse cleanly.
+3. Bump `CONTENT_VERSION` in `scripts/build-content.mjs` **and**
+   `BUNDLED_CONTENT_VERSION` in `src/lib/db/content.ts` so installed apps
+   replace their copy.
+
+User data lives in a separate database (`user.db`), so replacing the hymnal
+never touches anyone's favourites.
+
+## Accessibility
+
+These are contracts, not aspirations — the contrast ones are asserted in
+`__tests__/theme.test.ts` and run on every pull request.
+
+- Body text meets 4.5:1 in both themes; the accent is legible as text on every
+  ground it is used on.
+- Verse text follows the OS font size with no cap. Interface text is capped at
+  1.6× so a very large system setting cannot destroy the layout.
+- Moving between hymns works by swipe, by **Previous/Next** buttons, and by
+  screen-reader increment/decrement actions.
+- Hymn changes are announced.
+- Reduce-motion turns the page slide into a cut.
+- Every interactive element is at least 44×44 and carries a label — the shared
+  `Touchable` makes the label a required prop.
+
+## Security
+
+Signing credentials must never enter this repository. `.gitignore` blocks
+`credentials.json`, `*.jks`, `*.keystore` and friends. Use EAS-managed
+credentials so secrets stay in Expo's store.

@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ThemeProvider, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
+import { useFonts } from 'expo-font';
+import { initContentDatabase } from '@/lib/db/content';
+import { useTheme } from '@/lib/theme';
+import { ErrorBoundary as AppErrorBoundary } from '@/components/ErrorBoundary';
+
+SplashScreen.preventAutoHideAsync().catch(() => {
+  // Already hidden, or the module is unavailable in this environment.
+});
+
+// Keep the splash up a moment longer than strictly needed rather than flashing
+// an empty frame while the first query runs.
+SplashScreen.setOptions({ duration: 200, fade: true });
+
+/** expo-router renders this instead of a white screen when a route throws. */
+export { ErrorBoundary } from 'expo-router';
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Oswald: require('../assets/fonts/Oswald-VariableFont_wght.ttf'),
+  });
+  const [dbReady, setDbReady] = useState(false);
+  const [dbError, setDbError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    initContentDatabase()
+      .then(() => setDbReady(true))
+      .catch((e: unknown) => setDbError(e instanceof Error ? e : new Error(String(e))));
+  }, []);
+
+  // A missing font must not block the app — the system face is a fine fallback.
+  const ready = (fontsLoaded || !!fontError) && (dbReady || !!dbError);
+
+  const onLayout = useCallback(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+
+  return (
+    <AppErrorBoundary error={dbError}>
+      <Shell onLayout={onLayout} />
+    </AppErrorBoundary>
+  );
+}
+
+function Shell({ onLayout }: { onLayout: () => void }) {
+  const { colors, isDark } = useTheme();
+
+  // Paints the window background so rotation and overscroll never reveal white.
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.bg);
+  }, [colors.bg]);
+
+  const navTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme : DefaultTheme).colors,
+      primary: colors.accent,
+      background: colors.bg,
+      card: colors.surface,
+      text: colors.ink,
+      border: colors.border,
+      notification: colors.accent,
+    },
+  };
+
+  return (
+    <GestureHandlerRootView style={styles.fill}>
+      <SafeAreaProvider>
+        <ThemeProvider value={navTheme}>
+          <View style={[styles.fill, { backgroundColor: colors.bg }]} onLayout={onLayout}>
+            <StatusBar style={isDark ? 'light' : 'dark'} />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.bg },
+                animation: 'slide_from_right',
+              }}
+            >
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="song/[id]" />
+              <Stack.Screen
+                name="search"
+                options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+              />
+            </Stack>
+          </View>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });

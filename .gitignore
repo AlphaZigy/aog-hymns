@@ -1,0 +1,49 @@
+# ---- secrets: never commit ----
+credentials.json
+credentials/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+.env
+.env.*
+!.env.example
+
+# ---- dependencies ----
+node_modules/
+
+# ---- expo / build ----
+.expo/
+dist/
+web-build/
+android/
+ios/
+expo-env.d.ts
+*.tsbuildinfo
+.metro-health-check*
+
+# ---- generated content db (built by `npm run content:build`) ----
+assets/content/hymnal.db
+
+# ---- editors / os ----
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# ---- logs ----
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# ---- test output ----
+coverage/
+.maestro/*.mp4

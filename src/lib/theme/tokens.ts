@@ -1,0 +1,151 @@
+/**
+ * The single source of colour, spacing and type in the app.
+ *
+ * Every screen reads from here through `useTheme()`. Nothing else defines a
+ * colour — that rule is what stops the three-parallel-palette drift the
+ * previous version had. Contrast ratios are asserted in __tests__/theme.test.ts
+ * so a well-meaning tweak can't quietly break legibility.
+ */
+
+/**
+ * Oxblood: the colour of a hymnal binding, and the app's identity.
+ * The same hue carries through both themes — light mode uses the deep end,
+ * dark mode the lifted end — so the app doesn't change character at night.
+ */
+export const brand = {
+  10: '#2B0C02',
+  20: '#451304',
+  30: '#5E1A05',
+  40: '#762006',
+  50: '#8E3316',
+  60: '#A8492A',
+  70: '#C47054',
+  80: '#DB9A83',
+  90: '#EFC7B8',
+  95: '#F8E4DB',
+} as const;
+
+/**
+ * The colour roles every surface in the app draws from.
+ * Declared as an explicit type so both palettes are checked against the same
+ * contract — `as const` here would pin each role to its light-mode literal.
+ */
+export type Palette = {
+  bg: string;
+  surface: string;
+  surfaceAlt: string;
+  ink: string;
+  inkMuted: string;
+  inkFaint: string;
+  border: string;
+  accent: string;
+  accentPressed: string;
+  accentSoft: string;
+  onAccent: string;
+  selection: string;
+  danger: string;
+  scrim: string;
+};
+
+/** Neutrals carry a slight warm bias toward the brand rather than being pure grey. */
+const lightPalette: Palette = {
+  bg: '#FAF8F7',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F2EEEC',
+  ink: '#1C1917',
+  inkMuted: '#57504C',
+  inkFaint: '#746B66',
+  border: '#E5DEDB',
+  accent: brand[40],
+  accentPressed: brand[30],
+  accentSoft: brand[95],
+  onAccent: '#FFFFFF',
+  selection: brand[90],
+  danger: '#A81F16',
+  scrim: 'rgba(28,25,23,0.44)',
+};
+
+const darkPalette: Palette = {
+  bg: '#14100F',
+  surface: '#1F1A18',
+  surfaceAlt: '#2A2422',
+  ink: '#F0EBE9',
+  inkMuted: '#B3A9A4',
+  inkFaint: '#948880',
+  border: '#322B29',
+  accent: brand[70],
+  accentPressed: brand[80],
+  accentSoft: '#2E1A13',
+  onAccent: '#1C1917',
+  selection: brand[30],
+  danger: '#FF8279',
+  scrim: 'rgba(0,0,0,0.60)',
+};
+
+export const palettes = { light: lightPalette, dark: darkPalette };
+export type ColorSchemeName = keyof typeof palettes;
+
+/** 4px base. Using a scale rather than ad-hoc numbers keeps rhythm consistent. */
+export const space = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
+  xxxl: 48,
+} as const;
+
+export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
+
+/**
+ * Interface text uses the platform font; only the display face is shipped.
+ *
+ * Two reasons. Size: the system face costs nothing, so the font payload drops
+ * from thirteen files to one. Correctness: a variable TTF does not reliably
+ * respond to `fontWeight` on Android, which would leave every "semibold" as
+ * either regular or a synthesised smear — whereas the system face renders every
+ * weight properly and covers scripts we never anticipated.
+ *
+ * `ui: undefined` is deliberate: it resolves to San Francisco on iOS and Roboto
+ * on Android. Oswald is used only where its condensed numerals earn their
+ * place — hymn numbers and titles — at a single weight.
+ */
+export const fontFamily = {
+  ui: undefined as string | undefined,
+  display: 'Oswald',
+} as const;
+
+/**
+ * Type scale in points, before accessibility scaling. `useTypography()` applies
+ * the OS font scale on top of these — nothing should hardcode a size.
+ */
+export const fontSize = {
+  caption: 12,
+  small: 13,
+  body: 15,
+  bodyLg: 17,
+  title: 20,
+  headline: 24,
+  display: 30,
+} as const;
+
+/** Minimum interactive dimension. Enforced by the shared Pressable primitive. */
+export const MIN_TOUCH_TARGET = 44;
+
+/**
+ * Reading sizes for verse text, in points. The user picks one; the OS font
+ * scale multiplies it. Deliberately generous at the top end — this app is read
+ * in dim light by people who have already turned their system text up.
+ */
+export const readingSizes = {
+  small: 16,
+  medium: 19,
+  large: 23,
+  xlarge: 28,
+} as const;
+
+export type ReadingSize = keyof typeof readingSizes;
+
+/** Verse text wants looser leading than UI text; this is the multiplier. */
+export const READING_LINE_HEIGHT = 1.55;

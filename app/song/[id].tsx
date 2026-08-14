@@ -1,0 +1,348 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ScrollView,
+  Share,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
+import * as Clipboard from 'expo-clipboard';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { getSong, listSongs, type Song, type SongSummary } from '@/lib/db/repository';
+import { useTheme, space, fontFamily, fontSize } from '@/lib/theme';
+import { useSettings } from '@/lib/store/settings';
+import { useLibrary, useIsFavourite } from '@/lib/store/library';
+import { announce, useReduceMotion } from '@/lib/a11y';
+import { AppBar } from '@/components/AppBar';
+import { IconButton, Touchable } from '@/components/Touchable';
+import { Text } from '@/components/Text';
+import { Verse } from '@/components/Verse';
+
+export default function SongReader() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { colors, readingSize } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+
+  const keepScreenOn = useSettings((s) => s.keepScreenOn);
+  const showVerseNumbers = useSettings((s) => s.showVerseNumbers);
+  const toggleFavourite = useLibrary((s) => s.toggleFavourite);
+  const noteVisit = useLibrary((s) => s.noteVisit);
+
+  const collectionId = useMemo(() => String(id ?? '').split(':')[0] ?? '', [id]);
+  const songs = useMemo(() => listSongs(collectionId), [collectionId]);
+
+  const startIndex = useMemo(() => {
+    const i = songs.findIndex((s) => s.id === id);
+    return i >= 0 ? i : 0;
+  }, [songs, id]);
+
+  const [index, setIndex] = useState(startIndex);
+  const listRef = useRef<FlashListRef<SongSummary>>(null);
+
+  const current = songs[index];
+  const isFavourite = useIsFavourite(current?.id ?? '');
+
+  // Record the visit for "recently read". Runs on settle, not on every frame.
+  useEffect(() => {
+    if (current) noteVisit({ id: current.id, title: current.title, number: current.number });
+  }, [current, noteVisit]);
+
+  useEffect(() => {
+    if (!keepScreenOn) return;
+    void activateKeepAwakeAsync();
+    return () => {
+      // Cleanup must return void, not the promise this resolves to.
+      void deactivateKeepAwake();
+    };
+  }, [keepScreenOn]);
+
+  /**
+   * The page indicator and the route follow the gesture; they never drive it.
+   * Scrolling is a native paged ScrollView, so the neighbouring hymn is really
+   * sliding in under the finger rather than being swapped in afterwards.
+   */
+  const onMomentumEnd = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const next = Math.round(e.nativeEvent.contentOffset.x / width);
+      if (next === index || !songs[next]) return;
+      setIndex(next);
+      // Keep the URL truthful so back, deep links and sharing all still work.
+      router.setParams({ id: songs[next].id });
+      announce(`${songs[next].title}, number ${songs[next].number}`);
+    },
+    [index, width, songs, router],
+  );
+
+  const goTo = useCallback(
+    (target: number) => {
+      if (target < 0 || target >= songs.length) return;
+      void Haptics.selectionAsync();
+      listRef.current?.scrollToIndex({ index: target, animated: !reduceMotion });
+      setIndex(target);
+      const song = songs[target];
+      if (song) {
+        router.setParams({ id: song.id });
+        announce(`${song.title}, number ${song.number}`);
+      }
+    },
+    [songs, reduceMotion, router],
+  );
+
+  const onFavourite = useCallback(() => {
+    if (!current) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toggleFavourite(current.id);
+    announce(isFavourite ? 'Removed from favourites' : 'Added to favourites');
+  }, [current, toggleFavourite, isFavourite]);
+
+  const onShare = useCallback(async () => {
+    if (!current) return;
+    const song = getSong(current.id);
+    if (!song) return;
+    const body = song.verses
+      .map((v) => (v.label ? `${v.label}\n${v.body}` : v.body))
+      .join('\n\n');
+    await Share.share({
+      title: song.title,
+      message: `${song.title} (${song.number})\n\n${body}`,
+    });
+  }, [current]);
+
+  if (!current) {
+    return (
+      <View style={[styles.fill, styles.center, { backgroundColor: colors.bg }]}>
+        <Text tone="muted">This hymn could not be found.</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.fill, { backgroundColor: colors.bg }]}>
+      <AppBar
+        flat
+        title={current.title}
+        subtitle={`${current.number} · ${index + 1} of ${songs.length}`}
+        left={
+          <IconButton name="arrow-left" accessibilityLabel="Back" onPress={() => router.back()} />
+        }
+        right={
+          <View style={styles.actions}>
+            <IconButton
+              name="heart"
+              filled={isFavourite}
+              color={isFavourite ? colors.accent : undefined}
+              accessibilityLabel={isFavourite ? 'Remove from favourites' : 'Add to favourites'}
+              onPress={onFavourite}
+            />
+            <IconButton name="share" accessibilityLabel="Share this hymn" onPress={onShare} />
+          </View>
+        }
+      />
+
+      <View
+        style={styles.fill}
+        // The accessible equivalent of the swipe. TalkBack and VoiceOver expose
+        // these as flick gestures, so a screen-reader user can move between
+        // hymns without the buttons below.
+        accessible={false}
+        accessibilityActions={[
+          { name: 'increment', label: 'Next hymn' },
+          { name: 'decrement', label: 'Previous hymn' },
+        ]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'increment') goTo(index + 1);
+          if (e.nativeEvent.actionName === 'decrement') goTo(index - 1);
+        }}
+      >
+        <FlashList
+          ref={listRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          data={songs}
+          initialScrollIndex={startIndex}
+          keyExtractor={(item) => item.id}
+          onMomentumScrollEnd={onMomentumEnd}
+          renderItem={({ item, index: i }) => (
+            <SongPage
+              summary={item}
+              // Only the visible page and its immediate neighbours read from the
+              // database and render verses; the rest stay empty until needed.
+              active={Math.abs(i - index) <= 1}
+              width={width}
+              readingSize={readingSize}
+              showVerseNumbers={showVerseNumbers}
+              bottomInset={insets.bottom + 72}
+            />
+          )}
+        />
+      </View>
+
+      <ReaderBar
+        index={index}
+        total={songs.length}
+        bottomInset={insets.bottom}
+        onPrev={() => goTo(index - 1)}
+        onNext={() => goTo(index + 1)}
+        onCopy={async () => {
+          const song = getSong(current.id);
+          if (!song) return;
+          await Clipboard.setStringAsync(
+            `${song.title} (${song.number})\n\n${song.verses.map((v) => v.body).join('\n\n')}`,
+          );
+          announce('Hymn copied');
+        }}
+      />
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ page ---
+
+function SongPage({
+  summary,
+  active,
+  width,
+  readingSize,
+  showVerseNumbers,
+  bottomInset,
+}: {
+  summary: SongSummary;
+  active: boolean;
+  width: number;
+  readingSize: number;
+  showVerseNumbers: boolean;
+  bottomInset: number;
+}) {
+  /**
+   * Derived, not stored in state.
+   *
+   * FlashList recycles page components, so the same instance is reused for a
+   * different hymn as you swipe. Holding the loaded song in state and filling
+   * it once meant a recycled page kept rendering the previous hymn's verses.
+   * Reading through a memo keyed on the id cannot go stale — and a SQLite read
+   * here is sub-millisecond, so there is nothing to cache.
+   */
+  const song = useMemo<Song | null>(
+    () => (active ? getSong(summary.id) : null),
+    [active, summary.id],
+  );
+
+  return (
+    <View style={{ width }}>
+      {song ? (
+        <ScrollView
+          contentContainerStyle={[styles.page, { paddingBottom: bottomInset }]}
+          showsVerticalScrollIndicator={false}
+          // Lets a horizontal swipe start even when the finger lands on text.
+          directionalLockEnabled
+        >
+          <Text style={styles.pageTitle} accessibilityRole="header">
+            {song.title}
+          </Text>
+          {song.verses.map((verse) => (
+            <Verse
+              key={verse.ordinal}
+              verse={verse}
+              language={song.language}
+              size={readingSize}
+              showNumber={showVerseNumbers}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------- bar ---
+
+function ReaderBar({
+  index,
+  total,
+  bottomInset,
+  onPrev,
+  onNext,
+  onCopy,
+}: {
+  index: number;
+  total: number;
+  bottomInset: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onCopy: () => void;
+}) {
+  const { colors } = useTheme();
+  const atStart = index === 0;
+  const atEnd = index === total - 1;
+
+  return (
+    <View
+      style={[
+        styles.bar,
+        {
+          paddingBottom: bottomInset || space.sm,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+        },
+      ]}
+    >
+      <Touchable
+        accessibilityLabel="Previous hymn"
+        accessibilityState={{ disabled: atStart }}
+        disabled={atStart}
+        onPress={onPrev}
+        style={[styles.navButton, atStart && styles.disabled]}
+      >
+        <Text tone={atStart ? 'faint' : 'accent'} weight="600">
+          Previous
+        </Text>
+      </Touchable>
+
+      <IconButton name="copy" accessibilityLabel="Copy hymn text" onPress={onCopy} size={20} />
+
+      <Touchable
+        accessibilityLabel="Next hymn"
+        accessibilityState={{ disabled: atEnd }}
+        disabled={atEnd}
+        onPress={onNext}
+        style={[styles.navButton, atEnd && styles.disabled]}
+      >
+        <Text tone={atEnd ? 'faint' : 'accent'} weight="600">
+          Next
+        </Text>
+      </Touchable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center' },
+  page: { paddingHorizontal: space.xl, paddingTop: space.md },
+  pageTitle: {
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.headline,
+    marginBottom: space.lg,
+  },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  navButton: { paddingHorizontal: space.md, justifyContent: 'center' },
+  disabled: { opacity: 0.4 },
+});
