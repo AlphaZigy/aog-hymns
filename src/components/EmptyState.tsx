@@ -24,7 +24,7 @@ export function EmptyState({ icon, title, message, action }: Props) {
       <View style={[styles.halo, { backgroundColor: colors.accentSoft }]}>
         <Icon name={icon} size={30} color={colors.accent} />
       </View>
-      <Text variant="title" display center style={styles.title}>
+      <Text variant="title" font="heavy" center style={styles.title}>
         {title}
       </Text>
       <Text variant="body" tone="muted" center style={styles.message}>
@@ -36,7 +36,7 @@ export function EmptyState({ icon, title, message, action }: Props) {
           accessibilityLabel={action.label}
           style={[styles.action, { backgroundColor: colors.accent }]}
         >
-          <Text weight="600" style={{ color: colors.onAccent }}>
+          <Text font="title" style={{ color: colors.onAccent }}>
             {action.label}
           </Text>
         </Touchable>

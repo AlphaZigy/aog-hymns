@@ -19,6 +19,7 @@ import { useTheme, space, fontFamily, fontSize } from '@/lib/theme';
 import { useSettings } from '@/lib/store/settings';
 import { useLibrary, useIsFavourite } from '@/lib/store/library';
 import { announce, useReduceMotion } from '@/lib/a11y';
+import { useImmersiveReading } from '@/lib/system/immersive';
 import { AppBar } from '@/components/AppBar';
 import { IconButton, Touchable } from '@/components/Touchable';
 import { Text } from '@/components/Text';
@@ -34,6 +35,7 @@ export default function SongReader() {
 
   const keepScreenOn = useSettings((s) => s.keepScreenOn);
   const showVerseNumbers = useSettings((s) => s.showVerseNumbers);
+  const immersiveReading = useSettings((s) => s.immersiveReading);
   const toggleFavourite = useLibrary((s) => s.toggleFavourite);
   const noteVisit = useLibrary((s) => s.noteVisit);
 
@@ -48,8 +50,32 @@ export default function SongReader() {
   const [index, setIndex] = useState(startIndex);
   const listRef = useRef<FlashListRef<SongSummary>>(null);
 
+  /** Identity changes only when a setting a page renders with changes. */
+  const pageSettings = useMemo(
+    () => ({ readingSize, showVerseNumbers }),
+    [readingSize, showVerseNumbers],
+  );
+
   const current = songs[index];
   const isFavourite = useIsFavourite(current?.id ?? '');
+
+  // Android's on-screen buttons step aside while reading; restored on exit.
+  useImmersiveReading(immersiveReading);
+
+  /**
+   * Keeps the page in step when the route changes underneath a mounted reader —
+   * arriving from search, or following a deep link while already reading.
+   *
+   * This no-ops during normal swiping: `onMomentumEnd` sets the index first and
+   * then the param, so by the time this runs the two already agree.
+   */
+  useEffect(() => {
+    if (!id || songs[index]?.id === id) return;
+    const target = songs.findIndex((s) => s.id === id);
+    if (target < 0) return;
+    setIndex(target);
+    listRef.current?.scrollToIndex({ index: target, animated: false });
+  }, [id, songs, index]);
 
   // Record the visit for "recently read". Runs on settle, not on every frame.
   useEffect(() => {
@@ -172,12 +198,19 @@ export default function SongReader() {
           initialScrollIndex={startIndex}
           keyExtractor={(item) => item.id}
           onMomentumScrollEnd={onMomentumEnd}
-          renderItem={({ item, index: i }) => (
+          // FlashList already mounts only what is near the viewport, so one
+          // screen of draw distance keeps roughly the current page plus its two
+          // neighbours alive. An earlier version also gated rendering on a
+          // React state index; because FlashList does not re-render rows when
+          // unrelated state changes, pages that scrolled into view kept the
+          // empty branch and showed blank.
+          drawDistance={width}
+          // Settings are read inside each page, so FlashList has to be told when
+          // they change or recycled rows keep the old size.
+          extraData={pageSettings}
+          renderItem={({ item }) => (
             <SongPage
               summary={item}
-              // Only the visible page and its immediate neighbours read from the
-              // database and render verses; the rest stay empty until needed.
-              active={Math.abs(i - index) <= 1}
               width={width}
               readingSize={readingSize}
               showVerseNumbers={showVerseNumbers}
@@ -210,14 +243,12 @@ export default function SongReader() {
 
 function SongPage({
   summary,
-  active,
   width,
   readingSize,
   showVerseNumbers,
   bottomInset,
 }: {
   summary: SongSummary;
-  active: boolean;
   width: number;
   readingSize: number;
   showVerseNumbers: boolean;
@@ -232,10 +263,7 @@ function SongPage({
    * Reading through a memo keyed on the id cannot go stale — and a SQLite read
    * here is sub-millisecond, so there is nothing to cache.
    */
-  const song = useMemo<Song | null>(
-    () => (active ? getSong(summary.id) : null),
-    [active, summary.id],
-  );
+  const song = useMemo<Song | null>(() => getSong(summary.id), [summary.id]);
 
   return (
     <View style={{ width }}>
@@ -303,7 +331,7 @@ function ReaderBar({
         onPress={onPrev}
         style={[styles.navButton, atStart && styles.disabled]}
       >
-        <Text tone={atStart ? 'faint' : 'accent'} weight="600">
+        <Text tone={atStart ? 'faint' : 'accent'} font="title">
           Previous
         </Text>
       </Touchable>
@@ -317,7 +345,7 @@ function ReaderBar({
         onPress={onNext}
         style={[styles.navButton, atEnd && styles.disabled]}
       >
-        <Text tone={atEnd ? 'faint' : 'accent'} weight="600">
+        <Text tone={atEnd ? 'faint' : 'accent'} font="title">
           Next
         </Text>
       </Touchable>
@@ -331,7 +359,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center' },
   page: { paddingHorizontal: space.xl, paddingTop: space.md },
   pageTitle: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFamily.title,
     fontSize: fontSize.headline,
     marginBottom: space.lg,
   },

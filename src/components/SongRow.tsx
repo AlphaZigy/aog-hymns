@@ -41,7 +41,7 @@ export const SongRow = memo(function SongRow({ song, onPress }: Props) {
       </View>
 
       <View style={styles.body}>
-        <Text variant="bodyLg" weight="500" numberOfLines={1}>
+        <Text variant="bodyLg" font="title" numberOfLines={1}>
           {song.title}
         </Text>
         <Text variant="small" tone="faint" numberOfLines={1} style={styles.preview}>
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   number: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFamily.numeral,
     fontSize: fontSize.bodyLg,
     fontVariant: ['tabular-nums'],
   },

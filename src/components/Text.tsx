@@ -13,20 +13,23 @@ export const MAX_FONT_SCALE = 1.6;
 
 type Variant = 'caption' | 'small' | 'body' | 'bodyLg' | 'title' | 'headline' | 'display';
 type Tone = 'default' | 'muted' | 'faint' | 'accent' | 'onAccent' | 'danger';
+type Font = keyof typeof fontFamily;
 
 export type TextProps = RNTextProps & {
   variant?: Variant;
   tone?: Tone;
-  display?: boolean;
-  weight?: '400' | '500' | '600' | '700';
+  /**
+   * Which face to use. Emphasis is a family, not a weight — see tokens.ts for
+   * why nothing here sets `fontWeight`.
+   */
+  font?: Font;
   center?: boolean;
 };
 
 export function Text({
   variant = 'body',
   tone = 'default',
-  display = false,
-  weight,
+  font = 'body',
   center,
   style,
   maxFontSizeMultiplier = MAX_FONT_SCALE,
@@ -51,10 +54,9 @@ export function Text({
     <RNText
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[
-        styles.base,
-        { fontSize: fontSize[variant], color },
-        display && styles.display,
-        weight ? { fontWeight: weight } : null,
+        { fontFamily: fontFamily[font], fontSize: fontSize[variant], color },
+        font === 'numeral' && styles.numeral,
+        font === 'title' && styles.title,
         center && styles.center,
         style,
       ]}
@@ -64,7 +66,8 @@ export function Text({
 }
 
 const styles = StyleSheet.create({
-  base: { fontFamily: fontFamily.ui },
-  display: { fontFamily: fontFamily.display, letterSpacing: 0.2 },
+  // Oswald is condensed; a little tracking stops numerals from crowding.
+  numeral: { letterSpacing: 0.3, fontVariant: ['tabular-nums'] },
+  title: { letterSpacing: 0.1 },
   center: { textAlign: 'center' },
 });

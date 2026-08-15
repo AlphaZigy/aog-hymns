@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
     const c = palettes.light;
     return (
       <View style={[styles.wrap, { backgroundColor: c.bg }]}>
-        <Text variant="headline" display style={{ color: c.ink }}>
+        <Text variant="headline" font="heavy" style={{ color: c.ink }}>
           The hymnal could not open
         </Text>
         <Text variant="body" style={[styles.body, { color: c.inkMuted }]}>
@@ -47,7 +47,7 @@ export class ErrorBoundary extends Component<Props, State> {
           onPress={() => this.setState({ error: null })}
           style={[styles.button, { backgroundColor: c.accent }]}
         >
-          <Text weight="600" style={{ color: c.onAccent }}>
+          <Text font="title" style={{ color: c.onAccent }}>
             Try again
           </Text>
         </Touchable>

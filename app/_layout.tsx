@@ -25,6 +25,9 @@ export { ErrorBoundary } from 'expo-router';
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
+    Outfit: require('../assets/fonts/Outfit-VariableFont_wght.ttf'),
+    'Poppins-Bold': require('../assets/fonts/Poppins-Bold.ttf'),
+    'Poppins-Black': require('../assets/fonts/Poppins-Black.ttf'),
     Oswald: require('../assets/fonts/Oswald-VariableFont_wght.ttf'),
   });
   const [dbReady, setDbReady] = useState(false);

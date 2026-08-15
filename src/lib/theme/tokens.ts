@@ -99,21 +99,24 @@ export const space = {
 export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
 
 /**
- * Interface text uses the platform font; only the display face is shipped.
+ * Four faces, each mapped to a job, and each a real file rather than a weight
+ * asked of a font that may not have it.
  *
- * Two reasons. Size: the system face costs nothing, so the font payload drops
- * from thirteen files to one. Correctness: a variable TTF does not reliably
- * respond to `fontWeight` on Android, which would leave every "semibold" as
- * either regular or a synthesised smear — whereas the system face renders every
- * weight properly and covers scripts we never anticipated.
- *
- * `ui: undefined` is deliberate: it resolves to San Francisco on iOS and Roboto
- * on Android. Oswald is used only where its condensed numerals earn their
- * place — hymn numbers and titles — at a single weight.
+ * This matters on Android: a variable TTF does not reliably respond to
+ * `fontWeight`, so asking Outfit for 700 can yield either regular or a
+ * synthesised smear. Poppins Bold and Black are separate static files, so
+ * emphasis is selected by *family*, never by weight. Nothing in the app sets
+ * `fontWeight` on top of these.
  */
 export const fontFamily = {
-  ui: undefined as string | undefined,
-  display: 'Oswald',
+  /** Verse text, list rows, running copy. */
+  body: 'Outfit',
+  /** Screen and hymn titles, section headers, buttons. */
+  title: 'Poppins-Bold',
+  /** Reserved for the few large display moments. */
+  heavy: 'Poppins-Black',
+  /** Hymn numbers: condensed and tabular, so columns of digits line up. */
+  numeral: 'Oswald',
 } as const;
 
 /**

@@ -1,4 +1,4 @@
-import { Alert, Linking, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { useSettings, type ThemePreference } from '@/lib/store/settings';
@@ -142,6 +142,14 @@ export default function SettingsTab() {
             value={s.keepScreenOn}
             onValueChange={s.setKeepScreenOn}
           />
+          {Platform.OS === 'android' ? (
+            <ToggleRow
+              label="Full-screen reading"
+              hint="Hides the phone's navigation buttons while a hymn is open. Swipe up from the bottom to bring them back."
+              value={s.immersiveReading}
+              onValueChange={s.setImmersiveReading}
+            />
+          ) : null}
         </Section>
 
         {/* ------------------------------------------------------ about --- */}

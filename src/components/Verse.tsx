@@ -71,10 +71,10 @@ const styles = StyleSheet.create({
   block: { marginBottom: space.xl, gap: space.xs },
   chorus: { borderLeftWidth: 2, paddingLeft: space.md, marginLeft: space.xs },
   label: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFamily.numeral,
     letterSpacing: 1,
     fontVariant: ['tabular-nums'],
   },
-  body: { fontFamily: fontFamily.ui },
+  body: { fontFamily: fontFamily.body },
   chorusBody: { fontStyle: 'italic' },
 });

@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   sideRight: { justifyContent: 'flex-end' },
   titles: { flex: 1, justifyContent: 'center' },
   title: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFamily.title,
     fontSize: fontSize.title,
     letterSpacing: 0.2,
   },

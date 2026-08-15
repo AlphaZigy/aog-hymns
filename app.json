@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "AOG Hymnal",
-    "slug": "aog-hymnal",
+    "name": "AOG Hymns",
+    "slug": "aog-hymns",
     "version": "1.0.0",
     "orientation": "default",
     "scheme": "aoghymnal",
@@ -36,15 +36,6 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      [
-        "expo-font",
-        {
-          "fonts": [
-            "./assets/fonts/Outfit-VariableFont_wght.ttf",
-            "./assets/fonts/Oswald-VariableFont_wght.ttf"
-          ]
-        }
-      ],
       [
         "expo-splash-screen",
         {
