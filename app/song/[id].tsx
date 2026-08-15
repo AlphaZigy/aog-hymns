@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  type LayoutChangeEvent,
   ScrollView,
   Share,
   StyleSheet,
-  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -30,7 +30,6 @@ export default function SongReader() {
   const router = useRouter();
   const { colors, readingSize } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
 
   const keepScreenOn = useSettings((s) => s.keepScreenOn);
@@ -50,10 +49,26 @@ export default function SongReader() {
   const [index, setIndex] = useState(startIndex);
   const listRef = useRef<FlashListRef<SongSummary>>(null);
 
+  /**
+   * The pager sizes itself from its actual container, not from the window.
+   *
+   * This is what makes the layout fluid: rotate the phone, open the app in
+   * split screen, or run it on a tablet, and the pages re-measure and re-snap
+   * instead of being stuck at whatever the window was on first render. It is
+   * also what gives each page a real height, without which the verses cannot
+   * scroll.
+   */
+  const [size, setSize] = useState({ width: 0, height: 0 });
+
+  const onContainerLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    setSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+  }, []);
+
   /** Identity changes only when a setting a page renders with changes. */
   const pageSettings = useMemo(
-    () => ({ readingSize, showVerseNumbers }),
-    [readingSize, showVerseNumbers],
+    () => ({ readingSize, showVerseNumbers, width: size.width, height: size.height }),
+    [readingSize, showVerseNumbers, size.width, size.height],
   );
 
   const current = songs[index];
@@ -77,6 +92,20 @@ export default function SongReader() {
     listRef.current?.scrollToIndex({ index: target, animated: false });
   }, [id, songs, index]);
 
+  /**
+   * Re-anchors the pager after a geometry change so rotating the phone keeps
+   * you on the same hymn instead of landing between two pages.
+   *
+   * The index is read through a ref on purpose: this should fire when the
+   * measurements change, not every time the page does.
+   */
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  useEffect(() => {
+    if (size.width <= 0) return;
+    listRef.current?.scrollToIndex({ index: indexRef.current, animated: false });
+  }, [size.width]);
+
   // Record the visit for "recently read". Runs on settle, not on every frame.
   useEffect(() => {
     if (current) noteVisit({ id: current.id, title: current.title, number: current.number });
@@ -98,14 +127,15 @@ export default function SongReader() {
    */
   const onMomentumEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const next = Math.round(e.nativeEvent.contentOffset.x / width);
+      if (size.width <= 0) return;
+      const next = Math.round(e.nativeEvent.contentOffset.x / size.width);
       if (next === index || !songs[next]) return;
       setIndex(next);
       // Keep the URL truthful so back, deep links and sharing all still work.
       router.setParams({ id: songs[next].id });
       announce(`${songs[next].title}, number ${songs[next].number}`);
     },
-    [index, width, songs, router],
+    [index, size.width, songs, router],
   );
 
   const goTo = useCallback(
@@ -176,6 +206,7 @@ export default function SongReader() {
 
       <View
         style={styles.fill}
+        onLayout={onContainerLayout}
         // The accessible equivalent of the swipe. TalkBack and VoiceOver expose
         // these as flick gestures, so a screen-reader user can move between
         // hymns without the buttons below.
@@ -189,6 +220,7 @@ export default function SongReader() {
           if (e.nativeEvent.actionName === 'decrement') goTo(index - 1);
         }}
       >
+        {size.width > 0 ? (
         <FlashList
           ref={listRef}
           horizontal
@@ -204,20 +236,22 @@ export default function SongReader() {
           // React state index; because FlashList does not re-render rows when
           // unrelated state changes, pages that scrolled into view kept the
           // empty branch and showed blank.
-          drawDistance={width}
-          // Settings are read inside each page, so FlashList has to be told when
-          // they change or recycled rows keep the old size.
+          drawDistance={size.width}
+          // Settings and the measured size are read inside each page, so
+          // FlashList has to be told when they change or recycled rows keep the
+          // old values.
           extraData={pageSettings}
           renderItem={({ item }) => (
             <SongPage
               summary={item}
-              width={width}
+              width={size.width}
+              height={size.height}
               readingSize={readingSize}
               showVerseNumbers={showVerseNumbers}
-              bottomInset={insets.bottom + 72}
             />
           )}
         />
+        ) : null}
       </View>
 
       <ReaderBar
@@ -244,15 +278,22 @@ export default function SongReader() {
 function SongPage({
   summary,
   width,
+  height,
   readingSize,
   showVerseNumbers,
-  bottomInset,
 }: {
   summary: SongSummary;
   width: number;
+  /**
+   * Explicit, and measured from the real container rather than the window.
+   *
+   * A horizontal list gives its items no height of their own. Without one, the
+   * ScrollView below is unbounded, grows to fit the whole hymn, and therefore
+   * never scrolls — the verses past the fold simply sit off-screen.
+   */
+  height: number;
   readingSize: number;
   showVerseNumbers: boolean;
-  bottomInset: number;
 }) {
   /**
    * Derived, not stored in state.
@@ -266,26 +307,38 @@ function SongPage({
   const song = useMemo<Song | null>(() => getSong(summary.id), [summary.id]);
 
   return (
-    <View style={{ width }}>
+    <View style={{ width, height }}>
       {song ? (
         <ScrollView
-          contentContainerStyle={[styles.page, { paddingBottom: bottomInset }]}
+          style={styles.fill}
+          contentContainerStyle={styles.page}
           showsVerticalScrollIndicator={false}
           // Lets a horizontal swipe start even when the finger lands on text.
           directionalLockEnabled
+          // Momentum that carries, rather than stopping dead under the finger.
+          decelerationRate="normal"
+          scrollEventThrottle={16}
         >
-          <Text style={styles.pageTitle} accessibilityRole="header">
-            {song.title}
-          </Text>
-          {song.verses.map((verse) => (
-            <Verse
-              key={verse.ordinal}
-              verse={verse}
-              language={song.language}
-              size={readingSize}
-              showNumber={showVerseNumbers}
-            />
-          ))}
+          {/*
+            Caps the measure. On a phone this is a no-op, but in landscape or on
+            a tablet an uncapped column runs to 100+ characters a line, which is
+            genuinely hard to read. Centred, so the page stays balanced as the
+            container grows.
+          */}
+          <View style={styles.measure}>
+            <Text style={styles.pageTitle} accessibilityRole="header">
+              {song.title}
+            </Text>
+            {song.verses.map((verse) => (
+              <Verse
+                key={verse.ordinal}
+                verse={verse}
+                language={song.language}
+                size={readingSize}
+                showNumber={showVerseNumbers}
+              />
+            ))}
+          </View>
         </ScrollView>
       ) : null}
     </View>
@@ -357,7 +410,14 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center' },
-  page: { paddingHorizontal: space.xl, paddingTop: space.md },
+  page: {
+    paddingHorizontal: space.xl,
+    paddingTop: space.md,
+    // Room to breathe past the last verse, so the hymn does not end flush
+    // against the reader bar.
+    paddingBottom: space.xxxl,
+  },
+  measure: { width: '100%', maxWidth: 620, alignSelf: 'center' },
   pageTitle: {
     fontFamily: fontFamily.title,
     fontSize: fontSize.headline,
