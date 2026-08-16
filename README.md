@@ -74,8 +74,11 @@ These are contracts, not aspirations — the contrast ones are asserted in
   ground it is used on.
 - Verse text follows the OS font size with no cap. Interface text is capped at
   1.6× so a very large system setting cannot destroy the layout.
-- Moving between hymns works by swipe, by **Previous/Next** buttons, and by
-  screen-reader increment/decrement actions.
+- Moving between hymns works by swipe and by **Previous/Next** buttons, so it
+  never depends on a gesture. (Custom screen-reader increment/decrement actions
+  were tried and removed: they have to sit on the pager container, which must
+  stay non-accessible for the verses inside it to be readable, so no screen
+  reader could focus them.)
 - Hymn changes are announced.
 - Reduce-motion turns the page slide into a cut.
 - Every interactive element is at least 48×48 — the Material minimum that
