@@ -9,6 +9,10 @@
  *  - Deterministic. Same input, byte-identical output, so the .db diffs cleanly.
  *
  * Run: npm run content:build
+ *   --check   Verify the committed database and version module match the
+ *             source, without writing anything. Needs no FTS5, so it runs on
+ *             any Node; this is what CI uses.
+ *   --force   Rebuild even when the content is unchanged.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -35,6 +39,30 @@ const OUT_DB = path.join(OUT_DIR, 'hymnal.db');
  * different day does not force a pointless re-import.
  */
 const VERSION_MODULE = path.join(ROOT, 'src', 'lib', 'db', 'content-version.ts');
+
+const args = new Set(process.argv.slice(2));
+
+/** The content version recorded inside a built database, or null. */
+function versionInDb(file) {
+  if (!fs.existsSync(file)) return null;
+  try {
+    const probe = new DatabaseSync(file, { readOnly: true });
+    // Reads the meta table only — never touches songs_fts, so this works on a
+    // Node whose bundled SQLite lacks FTS5.
+    const row = probe.prepare("SELECT value FROM meta WHERE key = 'content_version'").get();
+    probe.close();
+    return row?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The content version declared in the generated module the app imports. */
+function versionInModule() {
+  if (!fs.existsSync(VERSION_MODULE)) return null;
+  const src = fs.readFileSync(VERSION_MODULE, 'utf8');
+  return /BUNDLED_CONTENT_VERSION = '([^']+)'/.exec(src)?.[1] ?? null;
+}
 
 const problems = [];
 const notes = [];
@@ -129,6 +157,46 @@ const CONTENT_VERSION = crypto
   )
   .digest('hex')
   .slice(0, 12);
+
+/**
+ * --check: assert that what is committed was built from what is in
+ * content/source. Both the database and the generated module are checked in,
+ * so this is the guard against someone editing a hymn and forgetting to
+ * rebuild — the app would ship the old text with no other sign.
+ */
+if (args.has('--check')) {
+  const declared = versionInModule();
+  const stored = versionInDb(OUT_DB);
+  const stale = [];
+
+  if (declared !== CONTENT_VERSION) {
+    stale.push(`  src/lib/db/content-version.ts has ${declared ?? '(missing)'}, source hashes to ${CONTENT_VERSION}`);
+  }
+  if (stored !== CONTENT_VERSION) {
+    stale.push(`  assets/content/hymnal.db has ${stored ?? '(missing)'}, source hashes to ${CONTENT_VERSION}`);
+  }
+
+  if (stale.length) {
+    console.error('\n✗ Committed content is out of date with content/source:\n');
+    for (const s of stale) console.error(s);
+    console.error('\n  Run `npm run content:build` and commit the result.\n');
+    process.exit(1);
+  }
+
+  console.log(`✓ Content is up to date (${CONTENT_VERSION}, ${rows.length} songs)`);
+  process.exit(0);
+}
+
+/**
+ * Nothing to do when the content has not changed. Without this every rebuild
+ * would rewrite the 400 KB database with a fresh `built_at`, showing up as a
+ * whole-file diff for a change that no reader would notice.
+ */
+if (!args.has('--force') && versionInDb(OUT_DB) === CONTENT_VERSION) {
+  console.log(`\n✓ Content unchanged (${CONTENT_VERSION}, ${rows.length} songs) — database left alone.`);
+  console.log('  Pass --force to rebuild anyway.\n');
+  process.exit(0);
+}
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.rmSync(OUT_DB, { force: true });

@@ -1,24 +1,37 @@
 {
   "cli": {
-    "version": ">= 10.2.2",
+    "version": ">= 16.28.0",
     "appVersionSource": "remote"
   },
   "build": {
     "development": {
+      "node": "22.13.1",
       "developmentClient": true,
-      "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "distribution": "internal"
     },
     "preview": {
+      "node": "22.13.1",
+      "developmentClient": false,
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "channel": "preview"
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production": {
-      "channel": "production",
+      "node": "22.13.1",
+      "developmentClient": false,
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
+      }
+    },
+    "production-apk": {
+       "node": "22.13.1",
+       "developmentClient": false,
+      "autoIncrement": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
       }
     }
   },

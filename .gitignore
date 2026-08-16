@@ -27,9 +27,6 @@ expo-env.d.ts
 *.tsbuildinfo
 .metro-health-check*
 
-# ---- generated content db (built by `npm run content:build`) ----
-assets/content/hymnal.db
-
 # ---- editors / os ----
 .vs/
 .idea/

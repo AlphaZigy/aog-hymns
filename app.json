@@ -8,7 +8,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "icon": "./assets/icon.png",
-    "assetBundlePatterns": ["assets/fonts/*", "assets/content/*", "assets/icon.png"],
+    "assetBundlePatterns": [
+      "assets/fonts/*",
+      "assets/content/*",
+      "assets/icon.png"
+    ],
     "android": {
       "package": "com.aogzimbabwe.hymnal",
       "versionCode": 1,
@@ -43,7 +47,9 @@
           "imageWidth": 160,
           "resizeMode": "contain",
           "backgroundColor": "#FAF8F7",
-          "dark": { "backgroundColor": "#14100F" }
+          "dark": {
+            "backgroundColor": "#14100F"
+          }
         }
       ],
       [
@@ -52,7 +58,8 @@
           "android": {
             "enableProguardInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "minSdkVersion": 24
+            "minSdkVersion": 24,
+            "enableMinifyInReleaseBuilds": true
           }
         }
       ]
@@ -62,7 +69,10 @@
       "reactCompiler": true
     },
     "extra": {
-      "router": {}
+      "router": {},
+      "eas": {
+        "projectId": "b7ff8592-1b55-462d-b429-d1143c40e8ee"
+      }
     }
   }
 }

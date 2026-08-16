@@ -11,18 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 24, not 22: the tests query the hymnal's FTS5 index through node:sqlite,
+      # and Node 22's bundled SQLite is built without the FTS5 module.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - run: npm ci
 
-      # The hymnal database is generated, not committed. Building it here also
-      # means the parser's integrity checks run on every pull request: a change
-      # to the source hymns that loses text fails the build.
-      - name: Build content
-        run: npm run content:build
+      # The database is committed, so this re-parses content/source and fails if
+      # the committed artifact no longer matches it. That also runs the parser's
+      # integrity checks — a hymn edit that would lose text fails the build.
+      - name: Check content
+        run: npm run content:check
 
       - name: Typecheck
         run: npm run typecheck

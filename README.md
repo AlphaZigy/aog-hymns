@@ -7,13 +7,14 @@ chiShona and English, built to be read in a pew in poor light.
 
 ```bash
 npm install
-npm run content:build   # generates assets/content/hymnal.db (not committed)
 npm start
 ```
 
-`content:build` must run before the first launch — the hymnal database is a
-build artifact, not a checked-in binary. It also regenerates
-`src/lib/db/content-version.ts`, which *is* committed.
+The hymnal database is committed, so a fresh clone runs without a generation
+step. Building it requires FTS5 in Node's built-in SQLite, which arrived in
+**Node 24** — checking the artifact in keeps that requirement on one developer
+machine instead of putting it inside the release build, where an EAS builder
+pinned to Node 22 failed on `no such module: fts5`.
 
 ## Scripts
 
@@ -21,6 +22,7 @@ build artifact, not a checked-in binary. It also regenerates
 | ------------------------- | ---------------------------------------------------------------- |
 | `npm start`               | Expo dev server                                                   |
 | `npm run content:build`   | Parses `content/source/*` into a validated SQLite + FTS5 database |
+| `npm run content:check`   | Fails if the committed database no longer matches the source      |
 | `npm run assets:optimize` | Regenerates icons and splash from `design/source-emblem.png`      |
 | `npm run verify`          | Typecheck, lint and test — what CI runs                           |
 
@@ -59,12 +61,18 @@ diacritics — so a query typed on a plain keyboard finds accented text.
 1. Edit `content/source/HymnsData.ts` or `content/source/MissionSongsData.ts`.
    Verse numbers may be written `1.` or `1<tab>`; both are understood.
 2. `npm run content:build` — it will refuse anything it cannot parse cleanly.
+3. Commit `assets/content/hymnal.db` and `src/lib/db/content-version.ts`
+   alongside the source change.
 
-That is the whole procedure. The build writes `src/lib/db/content-version.ts`
-with a hash of the parsed content, and the app re-copies the bundled hymnal
-whenever that value differs from the one on the device — so there is no version
-constant to remember to bump. Commit the regenerated module along with your
-content change.
+That is the whole procedure. The build writes a hash of the parsed content into
+`content-version.ts`, and the app re-copies the bundled hymnal whenever that
+value differs from the one on the device — so there is no version constant to
+remember to bump. `content:check` fails the build if the committed database and
+the source have drifted apart, which is what stops a forgotten step in 2 from
+shipping the old text silently.
+
+The build is idempotent: if the content hash is unchanged it leaves the database
+alone rather than rewriting 400 KB with a new build date. `--force` overrides.
 
 User data lives in a separate database (`user.db`), so replacing the hymnal
 never touches anyone's favourites.
