@@ -19,7 +19,6 @@ import { useTheme, space, fontFamily, fontSize } from '@/lib/theme';
 import { useSettings } from '@/lib/store/settings';
 import { useLibrary, useIsFavourite } from '@/lib/store/library';
 import { announce, useReduceMotion } from '@/lib/a11y';
-import { useImmersiveReading } from '@/lib/system/immersive';
 import { AppBar } from '@/components/AppBar';
 import { IconButton, Touchable } from '@/components/Touchable';
 import { Text } from '@/components/Text';
@@ -34,7 +33,6 @@ export default function SongReader() {
 
   const keepScreenOn = useSettings((s) => s.keepScreenOn);
   const showVerseNumbers = useSettings((s) => s.showVerseNumbers);
-  const immersiveReading = useSettings((s) => s.immersiveReading);
   const toggleFavourite = useLibrary((s) => s.toggleFavourite);
   const noteVisit = useLibrary((s) => s.noteVisit);
 
@@ -73,9 +71,6 @@ export default function SongReader() {
 
   const current = songs[index];
   const isFavourite = useIsFavourite(current?.id ?? '');
-
-  // Android's on-screen buttons step aside while reading; restored on exit.
-  useImmersiveReading(immersiveReading);
 
   /**
    * Keeps the page in step when the route changes underneath a mounted reader —

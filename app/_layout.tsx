@@ -10,6 +10,8 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as SystemUI from 'expo-system-ui';
 import { useFonts } from 'expo-font';
 import { initContentDatabase } from '@/lib/db/content';
+import { useHideSystemBars } from '@/lib/system/immersive';
+import { useSettings } from '@/lib/store/settings';
 import { useTheme } from '@/lib/theme';
 import { ErrorBoundary as AppErrorBoundary } from '@/components/ErrorBoundary';
 
@@ -64,6 +66,9 @@ export default function RootLayout() {
 
 function Shell({ onLayout }: { onLayout: () => void }) {
   const { colors, isDark } = useTheme();
+
+  // App-wide rather than per screen, so the bar never flickers between routes.
+  useHideSystemBars(useSettings((s) => s.hideSystemBars));
 
   // Paints the window background so rotation and overscroll never reveal white.
   useEffect(() => {

@@ -148,10 +148,10 @@ export default function SettingsTab() {
           />
           {Platform.OS === 'android' ? (
             <ToggleRow
-              label="Full-screen reading"
-              hint="Hides the phone's navigation buttons while a hymn is open. Swipe up from the bottom to bring them back."
-              value={s.immersiveReading}
-              onValueChange={s.setImmersiveReading}
+              label="Full-screen"
+              hint="Hides the phone's navigation buttons. Swipe up from the bottom edge to bring them back."
+              value={s.hideSystemBars}
+              onValueChange={s.setHideSystemBars}
             />
           ) : null}
         </Section>
