@@ -120,6 +120,28 @@ describeIfBuilt('hymnal.db', () => {
     });
   });
 
+  /**
+   * The app re-copies the bundled hymnal only when this value differs from the
+   * one recorded on the device. It used to be a hand-maintained constant, and
+   * the first time the mission songs were replaced it was not bumped — so every
+   * existing install kept showing the old songs. It is now generated from a
+   * hash of the content; this asserts the generated module and the database
+   * still agree, which they will not if content was edited without rebuilding.
+   */
+  it('agrees with the generated version module the app reads', () => {
+    const generated = fs.readFileSync(
+      path.join(__dirname, '..', 'src', 'lib', 'db', 'content-version.ts'),
+      'utf8',
+    );
+    const declared = /BUNDLED_CONTENT_VERSION = '([^']+)'/.exec(generated)?.[1];
+    const stored = one<{ value: string }>(
+      "SELECT value FROM meta WHERE key = 'content_version'",
+    ).value;
+
+    expect(declared).toBeTruthy();
+    expect(stored).toBe(declared);
+  });
+
   it('records the metadata the settings screen displays', () => {
     for (const key of ['content_version', 'built_at', 'song_count']) {
       const row = one<{ value: string }>('SELECT value FROM meta WHERE key = ?', key);

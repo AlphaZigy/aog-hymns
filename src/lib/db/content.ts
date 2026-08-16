@@ -1,11 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import { kvStorage } from './user-db';
-
-/**
- * Must match CONTENT_VERSION in scripts/build-content.mjs. When the bundled
- * hymnal changes, bumping this is what makes installed apps replace their copy.
- */
-export const BUNDLED_CONTENT_VERSION = 1;
+import { BUNDLED_CONTENT_VERSION } from './content-version';
 
 const DB_NAME = 'hymnal.db';
 const VERSION_KEY = 'content_version';
@@ -21,14 +16,14 @@ let db: SQLite.SQLiteDatabase | null = null;
  */
 export async function initContentDatabase(): Promise<void> {
   const installed = kvStorage.getItem(VERSION_KEY);
-  const needsImport = installed !== String(BUNDLED_CONTENT_VERSION);
+  const needsImport = installed !== BUNDLED_CONTENT_VERSION;
 
   if (needsImport) {
     await SQLite.importDatabaseFromAssetAsync(DB_NAME, {
       assetId: require('../../../assets/content/hymnal.db'),
       forceOverwrite: true,
     });
-    kvStorage.setItem(VERSION_KEY, String(BUNDLED_CONTENT_VERSION));
+    kvStorage.setItem(VERSION_KEY, BUNDLED_CONTENT_VERSION);
   }
 
   db = await SQLite.openDatabaseAsync(DB_NAME);

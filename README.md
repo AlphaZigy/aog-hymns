@@ -12,7 +12,8 @@ npm start
 ```
 
 `content:build` must run before the first launch — the hymnal database is a
-build artifact, not a checked-in binary.
+build artifact, not a checked-in binary. It also regenerates
+`src/lib/db/content-version.ts`, which *is* committed.
 
 ## Scripts
 
@@ -58,9 +59,12 @@ diacritics — so a query typed on a plain keyboard finds accented text.
 1. Edit `content/source/HymnsData.ts` or `content/source/MissionSongsData.ts`.
    Verse numbers may be written `1.` or `1<tab>`; both are understood.
 2. `npm run content:build` — it will refuse anything it cannot parse cleanly.
-3. Bump `CONTENT_VERSION` in `scripts/build-content.mjs` **and**
-   `BUNDLED_CONTENT_VERSION` in `src/lib/db/content.ts` so installed apps
-   replace their copy.
+
+That is the whole procedure. The build writes `src/lib/db/content-version.ts`
+with a hash of the parsed content, and the app re-copies the bundled hymnal
+whenever that value differs from the one on the device — so there is no version
+constant to remember to bump. Commit the regenerated module along with your
+content change.
 
 User data lives in a separate database (`user.db`), so replacing the hymnal
 never touches anyone's favourites.
