@@ -9,9 +9,9 @@ import { useTheme, fontFamily, fontSize } from '@/lib/theme';
  * unusable, while still honouring the large sizes people actually set.
  * Verse bodies opt out of the cap — see `Verse.tsx`.
  */
-export const MAX_FONT_SCALE = 1.6;
+const MAX_FONT_SCALE = 1.6;
 
-type Variant = 'caption' | 'small' | 'body' | 'bodyLg' | 'title' | 'headline' | 'display';
+type Variant = 'caption' | 'small' | 'body' | 'bodyLg' | 'title' | 'headline';
 type Tone = 'default' | 'muted' | 'faint' | 'accent' | 'onAccent' | 'danger';
 type Font = keyof typeof fontFamily;
 

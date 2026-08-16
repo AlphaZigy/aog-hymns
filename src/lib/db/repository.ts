@@ -3,14 +3,6 @@ import { toMatchExpression, isNumberQuery } from './fts';
 
 export { toMatchExpression, isNumberQuery };
 
-export type Collection = {
-  id: string;
-  title: string;
-  subtitle: string;
-  language: string;
-  sort_index: number;
-};
-
 export type SongSummary = {
   id: string;
   collection: string;
@@ -34,10 +26,6 @@ export type Song = SongSummary & { verses: Verse[] };
 export type SearchHit = SongSummary & { rank: number };
 
 // ------------------------------------------------------------------ reads ---
-
-export function listCollections(): Collection[] {
-  return contentDb().getAllSync<Collection>('SELECT * FROM collections ORDER BY sort_index');
-}
 
 /** The full ordered list for a collection. 173 rows total — cheap to hold. */
 export function listSongs(collectionId: string): SongSummary[] {

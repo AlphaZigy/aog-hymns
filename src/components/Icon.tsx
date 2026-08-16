@@ -5,29 +5,25 @@ import { useTheme } from '@/lib/theme';
  * A hand-picked icon set drawn as SVG geometry rather than an icon font.
  *
  * An icon font ships every glyph in the family — around 130KB for a set where
- * this app uses sixteen. These are a few hundred bytes total and scale cleanly
+ * this app uses thirteen. These are a few hundred bytes total and scale cleanly
  * at any size. All are on a 24×24 grid with a 2px stroke so they sit together.
+ *
+ * Keep this list honest: every name here should be reachable from a screen.
  */
 export type IconName =
-  | 'menu'
   | 'search'
   | 'close'
   | 'heart'
   | 'chevron-right'
-  | 'chevron-left'
   | 'arrow-left'
-  | 'check'
   | 'trash'
   | 'share'
-  | 'info'
   | 'sliders'
-  | 'type'
   | 'book'
   | 'music'
   | 'sun'
   | 'moon'
-  | 'copy'
-  | 'clock';
+  | 'copy';
 
 type Props = {
   name: IconName;
@@ -56,13 +52,6 @@ export function Icon({ name, size = 24, color, filled = false }: Props) {
       accessibilityElementsHidden
       importantForAccessibility="no"
     >
-      {name === 'menu' && (
-        <>
-          <Line x1={3} y1={6} x2={21} y2={6} />
-          <Line x1={3} y1={12} x2={21} y2={12} />
-          <Line x1={3} y1={18} x2={21} y2={18} />
-        </>
-      )}
       {name === 'search' && (
         <>
           <Circle cx={11} cy={11} r={8} />
@@ -82,14 +71,12 @@ export function Icon({ name, size = 24, color, filled = false }: Props) {
         />
       )}
       {name === 'chevron-right' && <Polyline points="9 18 15 12 9 6" />}
-      {name === 'chevron-left' && <Polyline points="15 18 9 12 15 6" />}
       {name === 'arrow-left' && (
         <>
           <Line x1={19} y1={12} x2={5} y2={12} />
           <Polyline points="12 19 5 12 12 5" />
         </>
       )}
-      {name === 'check' && <Polyline points="20 6 9 17 4 12" />}
       {name === 'trash' && (
         <>
           <Polyline points="3 6 5 6 21 6" />
@@ -105,13 +92,6 @@ export function Icon({ name, size = 24, color, filled = false }: Props) {
           <Line x1={15.41} y1={6.51} x2={8.59} y2={10.49} />
         </>
       )}
-      {name === 'info' && (
-        <>
-          <Circle cx={12} cy={12} r={10} />
-          <Line x1={12} y1={16} x2={12} y2={12} />
-          <Line x1={12} y1={8} x2={12.01} y2={8} />
-        </>
-      )}
       {name === 'sliders' && (
         <>
           <Line x1={4} y1={21} x2={4} y2={14} />
@@ -123,13 +103,6 @@ export function Icon({ name, size = 24, color, filled = false }: Props) {
           <Line x1={1} y1={14} x2={7} y2={14} />
           <Line x1={9} y1={8} x2={15} y2={8} />
           <Line x1={17} y1={16} x2={23} y2={16} />
-        </>
-      )}
-      {name === 'type' && (
-        <>
-          <Polyline points="4 7 4 4 20 4 20 7" />
-          <Line x1={9} y1={20} x2={15} y2={20} />
-          <Line x1={12} y1={4} x2={12} y2={20} />
         </>
       )}
       {name === 'book' && (
@@ -165,12 +138,6 @@ export function Icon({ name, size = 24, color, filled = false }: Props) {
           <Path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
         </>
       )}
-      {name === 'clock' && (
-        <>
-          <Circle cx={12} cy={12} r={10} />
-          <Polyline points="12 6 12 12 16 14" />
-        </>
-      )}
-    </Svg>
+      </Svg>
   );
 }

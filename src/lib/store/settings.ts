@@ -11,13 +11,11 @@ type SettingsState = {
   keepScreenOn: boolean;
   showVerseNumbers: boolean;
   immersiveReading: boolean;
-  hasSeenReaderHint: boolean;
   setTheme: (v: ThemePreference) => void;
   setReadingSize: (v: ReadingSize) => void;
   setKeepScreenOn: (v: boolean) => void;
   setShowVerseNumbers: (v: boolean) => void;
   setImmersiveReading: (v: boolean) => void;
-  markReaderHintSeen: () => void;
   reset: () => void;
 };
 
@@ -27,7 +25,6 @@ const defaults = {
   keepScreenOn: true,
   showVerseNumbers: true,
   immersiveReading: true,
-  hasSeenReaderHint: false,
 };
 
 export const useSettings = create<SettingsState>()(
@@ -39,7 +36,6 @@ export const useSettings = create<SettingsState>()(
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
       setShowVerseNumbers: (showVerseNumbers) => set({ showVerseNumbers }),
       setImmersiveReading: (immersiveReading) => set({ immersiveReading }),
-      markReaderHintSeen: () => set({ hasSeenReaderHint: true }),
       reset: () => set(defaults),
     }),
     {

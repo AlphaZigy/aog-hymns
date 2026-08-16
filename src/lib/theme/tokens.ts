@@ -39,12 +39,10 @@ export type Palette = {
   inkFaint: string;
   border: string;
   accent: string;
-  accentPressed: string;
   accentSoft: string;
   onAccent: string;
   selection: string;
   danger: string;
-  scrim: string;
 };
 
 /** Neutrals carry a slight warm bias toward the brand rather than being pure grey. */
@@ -57,12 +55,10 @@ const lightPalette: Palette = {
   inkFaint: '#746B66',
   border: '#E5DEDB',
   accent: brand[40],
-  accentPressed: brand[30],
   accentSoft: brand[95],
   onAccent: '#FFFFFF',
   selection: brand[90],
   danger: '#A81F16',
-  scrim: 'rgba(28,25,23,0.44)',
 };
 
 const darkPalette: Palette = {
@@ -74,12 +70,10 @@ const darkPalette: Palette = {
   inkFaint: '#948880',
   border: '#322B29',
   accent: brand[70],
-  accentPressed: brand[80],
   accentSoft: '#2E1A13',
   onAccent: '#1C1917',
   selection: brand[30],
   danger: '#FF8279',
-  scrim: 'rgba(0,0,0,0.60)',
 };
 
 export const palettes = { light: lightPalette, dark: darkPalette };
@@ -96,7 +90,7 @@ export const space = {
   xxxl: 48,
 } as const;
 
-export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
+export const radius = { sm: 6, md: 10, pill: 999 } as const;
 
 /**
  * Four faces, each mapped to a job, and each a real file rather than a weight
@@ -120,8 +114,9 @@ export const fontFamily = {
 } as const;
 
 /**
- * Type scale in points, before accessibility scaling. `useTypography()` applies
- * the OS font scale on top of these — nothing should hardcode a size.
+ * Type scale in points. React Native applies the OS font scale on top of these
+ * at render time, so nothing here should be pre-multiplied — and nothing outside
+ * this file should hardcode a size.
  */
 export const fontSize = {
   caption: 12,
@@ -130,10 +125,9 @@ export const fontSize = {
   bodyLg: 17,
   title: 20,
   headline: 24,
-  display: 30,
 } as const;
 
-/** Minimum interactive dimension. Enforced by the shared Pressable primitive. */
+/** Minimum interactive dimension. Enforced by the shared Touchable primitive. */
 export const MIN_TOUCH_TARGET = 44;
 
 /**
