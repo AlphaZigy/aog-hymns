@@ -65,6 +65,19 @@ diacritics — so a query typed on a plain keyboard finds accented text.
 User data lives in a separate database (`user.db`), so replacing the hymnal
 never touches anyone's favourites.
 
+## Typography
+
+Running text — verses, list rows, body copy — uses the **platform font**.
+Titles, buttons and hymn numbers use **Poppins Bold**, and the few display
+moments use **Poppins Black**.
+
+Both shipped faces are *static*. Variable TTFs (`Outfit`, `Oswald`) are still in
+`assets/fonts` but deliberately unused: Android does not reliably resolve their
+weight axis and renders towards the thin end, which is what made verse text hard
+to read on a light background. For the same reason nothing in the app sets
+`fontWeight` — emphasis is chosen by family. `__tests__/a11y.test.ts` fails if a
+variable font is loaded again.
+
 ## Accessibility
 
 These are contracts, not aspirations — the contrast ones are asserted in

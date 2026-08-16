@@ -117,6 +117,24 @@ describe('font scaling', () => {
     expect(allSource).not.toMatch(/\*\s*fontScale/);
   });
 
+  /**
+   * Regression guard. Verse text was set in Outfit, a variable TTF, and was
+   * reported as hard to read: Android does not reliably resolve the weight axis
+   * and renders towards the thin end. Running text now uses the system face,
+   * and only static faces are loaded.
+   */
+  it('loads no variable font, whose weight Android resolves unreliably', () => {
+    const layout = read('app/_layout.tsx');
+    const loaded = [...layout.matchAll(/assets\/fonts\/([\w.-]+)/g)].map((m) => m[1]!);
+    expect(loaded.length).toBeGreaterThan(0);
+    expect(loaded.filter((f) => /variablefont/i.test(f))).toEqual([]);
+  });
+
+  it('sets running text in the system face rather than a shipped one', () => {
+    const tokens = read('src/lib/theme/tokens.ts');
+    expect(tokens).toMatch(/body:\s*undefined as string \| undefined/);
+  });
+
   it('lets the verse body scale without the interface cap', () => {
     const verse = read('src/components/Verse.tsx');
     // The element carrying the hymn text must not cap the OS font scale; the

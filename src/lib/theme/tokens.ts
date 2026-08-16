@@ -95,24 +95,30 @@ export const space = {
 export const radius = { sm: 6, md: 10, pill: 999 } as const;
 
 /**
- * Four faces, each mapped to a job, and each a real file rather than a weight
- * asked of a font that may not have it.
+ * Running text uses the platform font; only the display faces are shipped.
  *
- * This matters on Android: a variable TTF does not reliably respond to
- * `fontWeight`, so asking Outfit for 700 can yield either regular or a
- * synthesised smear. Poppins Bold and Black are separate static files, so
- * emphasis is selected by *family*, never by weight. Nothing in the app sets
- * `fontWeight` on top of these.
+ * Verse text was set in Outfit and was reported as hard to read on a light
+ * background. The cause is the file, not the size or the colour: Outfit and
+ * Oswald are *variable* TTFs, and Android does not reliably resolve their
+ * weight axis — text frequently renders at the thin end of the range, which is
+ * exactly what "hard to read" looks like. The same hazard is why nothing here
+ * asks a font for a `fontWeight` it may not have.
+ *
+ * The system face is the right tool for sustained reading: it is hinted and
+ * tuned by the platform for body text at small sizes, covers the isiZulu and
+ * chiShona diacritics completely, and costs nothing to ship. Poppins Bold and
+ * Black are *static* files, so they render at a guaranteed weight and carry the
+ * titles and numerals where the app wants character.
  */
 export const fontFamily = {
-  /** Verse text, list rows, running copy. */
-  body: 'Outfit',
+  /** Verse text, list rows, running copy. `undefined` resolves to the system face. */
+  body: undefined as string | undefined,
   /** Screen and hymn titles, section headers, buttons. */
   title: 'Poppins-Bold',
   /** Reserved for the few large display moments. */
   heavy: 'Poppins-Black',
-  /** Hymn numbers: condensed and tabular, so columns of digits line up. */
-  numeral: 'Oswald',
+  /** Hymn numbers. Tabular figures come from `fontVariant`, not the family. */
+  numeral: 'Poppins-Bold',
 } as const;
 
 /**
@@ -152,5 +158,9 @@ export const readingSizes = {
 
 export type ReadingSize = keyof typeof readingSizes;
 
-/** Verse text wants looser leading than UI text; this is the multiplier. */
-export const READING_LINE_HEIGHT = 1.55;
+/**
+ * Verse text wants looser leading than UI text; this is the multiplier.
+ * Raised from 1.55: hymn lines are short and stacked, and the extra air makes
+ * it much easier to keep your place while singing.
+ */
+export const READING_LINE_HEIGHT = 1.62;

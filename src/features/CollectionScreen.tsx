@@ -13,6 +13,8 @@ import { Text } from '@/components/Text';
 type Props = {
   collectionId: string;
   title: string;
+  /** Shows the AOG emblem in the header. On by default for the home tab. */
+  brand?: boolean;
 };
 
 /**
@@ -22,7 +24,7 @@ type Props = {
  * version. They are the same screen with a different collection id — adding a
  * third hymnal later is a row in the database, not another file.
  */
-export function CollectionScreen({ collectionId, title }: Props) {
+export function CollectionScreen({ collectionId, title, brand = false }: Props) {
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -43,6 +45,7 @@ export function CollectionScreen({ collectionId, title }: Props) {
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
       <AppBar
+        brand={brand}
         title={title}
         right={
           <IconButton

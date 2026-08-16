@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import * as SplashScreen from 'expo-splash-screen';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as SystemUI from 'expo-system-ui';
 import { useFonts } from 'expo-font';
 import { initContentDatabase } from '@/lib/db/content';
@@ -16,19 +17,25 @@ SplashScreen.preventAutoHideAsync().catch(() => {
   // Already hidden, or the module is unavailable in this environment.
 });
 
-// Keep the splash up a moment longer than strictly needed rather than flashing
-// an empty frame while the first query runs.
-SplashScreen.setOptions({ duration: 200, fade: true });
+/**
+ * Expo Go ships its own splash screen and cannot be reconfigured, so calling
+ * this there only logs a warning. The fade is a nicety for real builds; guard
+ * it rather than leave a warning in every development session.
+ */
+if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
+  SplashScreen.setOptions({ duration: 200, fade: true });
+}
 
 /** expo-router renders this instead of a white screen when a route throws. */
 export { ErrorBoundary } from 'expo-router';
 
 export default function RootLayout() {
+  // Only the static faces are loaded. The variable ones (Outfit, Oswald) are
+  // still in assets/fonts but unused — Android resolves their weight axis
+  // unreliably, which is what made verse text look thin. See theme/tokens.ts.
   const [fontsLoaded, fontError] = useFonts({
-    Outfit: require('../assets/fonts/Outfit-VariableFont_wght.ttf'),
     'Poppins-Bold': require('../assets/fonts/Poppins-Bold.ttf'),
     'Poppins-Black': require('../assets/fonts/Poppins-Black.ttf'),
-    Oswald: require('../assets/fonts/Oswald-VariableFont_wght.ttf'),
   });
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState<Error | null>(null);

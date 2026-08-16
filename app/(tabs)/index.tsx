@@ -6,5 +6,5 @@ export default function HymnsTab() {
   // belongs here rather than on every tab.
   useExitConfirmation();
 
-  return <CollectionScreen collectionId="aog-hymnal" title="Hymns" />;
+  return <CollectionScreen collectionId="aog-hymnal" title="Hymns" brand />;
 }

@@ -91,6 +91,13 @@ await png(
 await png(await sharp(emblem).resize(512, 512, { fit: 'contain', background: '#FFFFFF00' }).toBuffer())
   .toFile(A('splash-icon.png'));
 
+// --- In-app brand mark: small, transparent, for the Hymns header ------------
+// Rendered at ~28dp, so 96px covers a 3x screen. Generating it separately keeps
+// the app from decoding the 1024px launcher icon to draw a header glyph.
+await png(
+  await sharp(emblem).resize(96, 96, { fit: 'contain', background: '#FFFFFF00' }).png().toBuffer(),
+).toFile(A('brand-mark.png'));
+
 // --- Remove what nothing references ----------------------------------------
 const deleted = [];
 const drop = (rel) => {
@@ -112,15 +119,8 @@ drop('back.png');
 drop('dark_back.png');
 drop('drawer-image.png');
 
-// Fonts: only the display face ships now; interface text uses the system font.
-const fontsDir = A('fonts');
-const KEEP_FONT = 'Oswald-VariableFont_wght.ttf';
-for (const f of fs.readdirSync(fontsDir)) {
-  if (f !== KEEP_FONT) drop(path.join('fonts', f));
-}
-
-for (const f of ['icon.png', 'adaptive-icon.png', 'splash-icon.png']) record(after, f, A(f));
-record(after, 'fonts/' + KEEP_FONT, A('fonts/' + KEEP_FONT));
+for (const f of ['icon.png', 'adaptive-icon.png', 'splash-icon.png', 'brand-mark.png'])
+  record(after, f, A(f));
 record(after, 'content/hymnal.db', A('content/hymnal.db'));
 
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
