@@ -12,7 +12,7 @@ export type TouchableProps = PressableProps & {
 /**
  * The only pressable in the app.
  *
- * It enforces the two things that were inconsistent before: a 44×44 minimum
+ * It enforces the two things that were inconsistent before: a 48×48 minimum
  * target, and a mandatory accessibility label — the type signature makes the
  * label impossible to forget.
  */

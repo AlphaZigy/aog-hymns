@@ -53,7 +53,11 @@ export function CollectionScreen({ collectionId, title }: Props) {
         }
       />
 
-      <View style={[styles.countBar, { borderBottomColor: colors.border }]}>
+      <View
+        style={[styles.countBar, { borderBottomColor: colors.border }]}
+        accessible
+        accessibilityLabel={`${songs.length} ${songs.length === 1 ? 'hymn' : 'hymns'} in ${title}`}
+      >
         <Text variant="caption" tone="faint">
           {songs.length} {songs.length === 1 ? 'hymn' : 'hymns'}
         </Text>

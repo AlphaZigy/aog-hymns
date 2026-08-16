@@ -1,6 +1,6 @@
 # AOG Hymnal
 
-The Assemblies of God Zimbabwe hymnal — 168 hymns and 5 mission songs in isiZulu,
+The Assemblies of God Zimbabwe hymnal — 168 hymns and 2 mission songs in isiZulu,
 chiShona and English, built to be read in a pew in poor light.
 
 ## Quick start
@@ -55,7 +55,8 @@ diacritics — so a query typed on a plain keyboard finds accented text.
 
 ### Adding or correcting a hymn
 
-1. Edit `content/source/HymnsData.ts`.
+1. Edit `content/source/HymnsData.ts` or `content/source/MissionSongsData.ts`.
+   Verse numbers may be written `1.` or `1<tab>`; both are understood.
 2. `npm run content:build` — it will refuse anything it cannot parse cleanly.
 3. Bump `CONTENT_VERSION` in `scripts/build-content.mjs` **and**
    `BUNDLED_CONTENT_VERSION` in `src/lib/db/content.ts` so installed apps
@@ -77,8 +78,15 @@ These are contracts, not aspirations — the contrast ones are asserted in
   screen-reader increment/decrement actions.
 - Hymn changes are announced.
 - Reduce-motion turns the page slide into a cut.
-- Every interactive element is at least 44×44 and carries a label — the shared
-  `Touchable` makes the label a required prop.
+- Every interactive element is at least 48×48 — the Material minimum that
+  Google's Accessibility Scanner enforces in the Play Console pre-launch report
+  — and carries a label, which the shared `Touchable` makes a required prop.
+- Pressing back on the first tab asks before closing the app.
+
+`__tests__/a11y.test.ts` checks what can be decided from source: contrast for
+every foreground/background pair the UI actually renders, the touch-target
+minimum, mandatory labels, and that no icon is declared but unused. It does not
+replace testing with TalkBack and VoiceOver on a device.
 
 ## Security
 

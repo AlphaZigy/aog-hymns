@@ -67,7 +67,9 @@ const darkPalette: Palette = {
   surfaceAlt: '#2A2422',
   ink: '#F0EBE9',
   inkMuted: '#B3A9A4',
-  inkFaint: '#948880',
+  // Lifted from #948880, which cleared 4.5:1 on bg and surface but only
+  // reached 4.43 on surfaceAlt — the search field's placeholder.
+  inkFaint: '#9E938C',
   border: '#322B29',
   accent: brand[70],
   accentSoft: '#2E1A13',
@@ -127,8 +129,14 @@ export const fontSize = {
   headline: 24,
 } as const;
 
-/** Minimum interactive dimension. Enforced by the shared Touchable primitive. */
-export const MIN_TOUCH_TARGET = 44;
+/**
+ * Minimum interactive dimension, enforced by the shared Touchable primitive.
+ *
+ * 48, not 44. Material and Google's Accessibility Scanner — which is what the
+ * Play Console pre-launch report runs — both want 48dp; iOS asks for 44pt, so
+ * the larger figure satisfies each.
+ */
+export const MIN_TOUCH_TARGET = 48;
 
 /**
  * Reading sizes for verse text, in points. The user picks one; the OS font

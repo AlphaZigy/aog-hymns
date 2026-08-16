@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { hymns, songs } from './_load-source.mjs';
+import { parseBody, census, detectLanguage } from './parse-verses.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT_DIR = path.join(ROOT, 'assets', 'content');
@@ -22,77 +23,8 @@ const OUT_DB = path.join(OUT_DIR, 'hymnal.db');
 /** Bump when the parser or schema changes so devices re-copy the asset. */
 const CONTENT_VERSION = 1;
 
-const SUPERSCRIPT = { '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
-
-const RE_SUPER = /^([¹²³⁴⁵⁶⁷⁸⁹]+)\s*(.*)$/;
-const RE_DIGIT = /^(\d{1,2})\s*[.)]\s*(.*)$/;
-const RE_CHORUS = /^(chorus|refrain|khorasi|korasi)\b\s*:?\s*(.*)$/i;
-
 const problems = [];
 const notes = [];
-
-/**
- * Splits one raw hymn body into ordered verse blocks.
- * The legacy format uses \t\t\t as visual indentation and mixes ¹²³ with "5."
- * numbering — sometimes inside the same hymn. Both are normalised away here;
- * what gets printed later is `label`, what orders rows is `ordinal`.
- */
-function parseBody(raw, ref) {
-  const blocks = [];
-  let current = null;
-
-  const push = (kind, label) => {
-    current = { kind, label, lines: [] };
-    blocks.push(current);
-  };
-
-  for (const rawLine of String(raw).split('\n')) {
-    // Tabs were layout, never data. Collapse them and any runs of spaces.
-    const line = rawLine.replace(/\t+/g, ' ').replace(/ /g, ' ').replace(/ {2,}/g, ' ').trim();
-    if (!line) continue;
-
-    let m;
-    if ((m = RE_CHORUS.exec(line))) {
-      push('chorus', titleCase(m[1]));
-      if (m[2]) current.lines.push(m[2]);
-      continue;
-    }
-    if ((m = RE_SUPER.exec(line))) {
-      const n = [...m[1]].map((c) => SUPERSCRIPT[c]).join('');
-      push('verse', n);
-      if (m[2]) current.lines.push(m[2]);
-      continue;
-    }
-    if ((m = RE_DIGIT.exec(line))) {
-      push('verse', m[1]);
-      if (m[2]) current.lines.push(m[2]);
-      continue;
-    }
-    // Continuation of the block in progress.
-    if (!current) {
-      // Text before any marker: an unnumbered opening verse. Legal, but worth knowing.
-      push('verse', '1');
-      notes.push(`${ref}: body opens without a verse marker`);
-    }
-    current.lines.push(line);
-  }
-
-  const out = blocks
-    .map((b, i) => ({
-      ordinal: i + 1,
-      kind: b.kind,
-      label: b.label,
-      body: b.lines.join('\n').trim(),
-    }))
-    .filter((b) => b.body.length > 0);
-
-  if (out.length === 0) problems.push(`${ref}: parsed to zero verses`);
-  return out;
-}
-
-function titleCase(s) {
-  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-}
 
 /** Sort key that puts 2 before 10, unlike lexicographic TEXT ordering. */
 function numberSort(number) {
@@ -106,27 +38,6 @@ function numberSort(number) {
  * tag makes a screen reader worse, not better. Everything it is unsure about
  * stays at the default and is listed for human review.
  */
-const SHONA_MARKERS = /\b(tich|tino|ticha|ndi|nda|kwa|vari|vana|mwari|ishe|kuti|ndina|tinokumbira|uchauya|chip|nyika|mufaro|imbirai|dzose|achitonga|wedu|yedu|vose|pane|kana|zvino|rudo|simba)\w*/gi;
-
-function detectLanguage(text, fallback) {
-  const hits = new Set((text.toLowerCase().match(SHONA_MARKERS) || []).map((w) => w.slice(0, 5)));
-  return hits.size >= 6 ? 'sn' : fallback;
-}
-
-/**
- * Counts the characters that carry meaning, ignoring layout and verse markers.
- * Applied symmetrically to the raw body and to the parsed verses, so a mismatch
- * means the parser actually dropped words — not merely that it lifted "5." out
- * of the line and into `label`.
- */
-function census(s) {
-  return String(s)
-    .split('\n')
-    .map((l) => l.replace(/\t+/g, ' ').replace(/ /g, ' ').trim())
-    .map((l) => l.replace(RE_CHORUS, '$2').replace(RE_SUPER, '$2').replace(RE_DIGIT, '$2'))
-    .join('')
-    .replace(/\s/g, '').length;
-}
 
 // ---------------------------------------------------------------- build ----
 
@@ -157,7 +68,8 @@ function ingest(items, collectionId, bodyKey, fallbackLang) {
     }
     seen.add(id);
 
-    const verses = parseBody(body, ref);
+    const verses = parseBody(body, (note) => notes.push(`${ref}: ${note}`));
+    if (verses.length === 0) problems.push(`${ref}: parsed to zero verses`);
     const plain = verses.map((v) => v.body).join('\n');
 
     // Lossless check, per song.

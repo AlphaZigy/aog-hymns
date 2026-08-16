@@ -54,7 +54,7 @@ export default function SettingsTab() {
           <Text variant="small" tone="muted" style={styles.hint}>
             Hymn text also follows your phone&apos;s text size setting.
           </Text>
-          <View style={styles.chips}>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Reading size">
             {(Object.keys(READING_LABELS) as ReadingSize[]).map((key) => {
               const selected = s.readingSize === key;
               return (
@@ -86,7 +86,11 @@ export default function SettingsTab() {
             })}
           </View>
 
-          <View style={[styles.preview, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View
+            style={[styles.preview, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            accessible
+            accessibilityLabel="Preview of the selected reading size"
+          >
             <Text
               style={{ color: colors.ink, fontSize: readingSizes[s.readingSize], lineHeight: readingSizes[s.readingSize] * 1.55 }}
             >
@@ -103,7 +107,7 @@ export default function SettingsTab() {
 
         {/* ---------------------------------------------------- display --- */}
         <Section title="Appearance">
-          <View style={styles.chips}>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Theme">
             {THEME_OPTIONS.map((opt) => {
               const selected = s.theme === opt.value;
               return (

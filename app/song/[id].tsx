@@ -204,22 +204,14 @@ export default function SongReader() {
         }
       />
 
-      <View
-        style={styles.fill}
-        onLayout={onContainerLayout}
-        // The accessible equivalent of the swipe. TalkBack and VoiceOver expose
-        // these as flick gestures, so a screen-reader user can move between
-        // hymns without the buttons below.
-        accessible={false}
-        accessibilityActions={[
-          { name: 'increment', label: 'Next hymn' },
-          { name: 'decrement', label: 'Previous hymn' },
-        ]}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'increment') goTo(index + 1);
-          if (e.nativeEvent.actionName === 'decrement') goTo(index - 1);
-        }}
-      >
+      {/*
+        The non-gesture route between hymns is the Previous/Next pair in the
+        reader bar below. Custom accessibility actions were tried here and
+        removed: a screen reader cannot focus a container that has to stay
+        non-accessible for the verses inside it to be readable, so the actions
+        were never offered to anyone.
+      */}
+      <View style={styles.fill} onLayout={onContainerLayout}>
         {size.width > 0 ? (
         <FlashList
           ref={listRef}

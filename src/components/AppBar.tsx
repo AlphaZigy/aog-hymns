@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme, space, fontFamily, fontSize } from '@/lib/theme';
+import { useTheme, space, fontFamily, fontSize, MIN_TOUCH_TARGET } from '@/lib/theme';
 import { Text } from './Text';
 
 type Props = {
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     gap: space.sm,
   },
-  side: { flexDirection: 'row', alignItems: 'center', minWidth: 44 },
+  side: { flexDirection: 'row', alignItems: 'center', minWidth: MIN_TOUCH_TARGET },
   sideRight: { justifyContent: 'flex-end' },
   titles: { flex: 1, justifyContent: 'center' },
   title: {

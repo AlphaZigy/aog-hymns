@@ -4,7 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { search, type SongSummary } from '@/lib/db/repository';
-import { useTheme, space, radius, fontSize } from '@/lib/theme';
+import { useTheme, space, radius, fontSize, MIN_TOUCH_TARGET } from '@/lib/theme';
 import { IconButton } from '@/components/Touchable';
 import { SongRow } from '@/components/SongRow';
 import { EmptyState } from '@/components/EmptyState';
@@ -76,7 +76,12 @@ export default function SearchScreen() {
         />
       ) : (
         <>
-          <View style={styles.countBar}>
+          <View
+            style={styles.countBar}
+            accessibilityLiveRegion="polite"
+            accessible
+            accessibilityLabel={`${results.length} ${results.length === 1 ? 'result' : 'results'} for ${query.trim()}`}
+          >
             <Text variant="caption" tone="faint">
               {results.length} {results.length === 1 ? 'result' : 'results'}
             </Text>
@@ -110,7 +115,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: space.lg,
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: MIN_TOUCH_TARGET,
   },
   input: { fontSize: fontSize.bodyLg, paddingVertical: space.sm },
   countBar: { paddingHorizontal: space.lg, paddingVertical: space.sm },
