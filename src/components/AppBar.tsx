@@ -38,7 +38,13 @@ export function AppBar({ title, subtitle, left, right, flat = false, brand = fal
       ]}
     >
       <View style={styles.row}>
-        <View style={styles.side}>{left}</View>
+        {/*
+          Rendered only when occupied. An always-present slot reserved a
+          touch-target's width on every screen that has no back button, which
+          pushed the emblem a finger's width in from the edge for nothing. The
+          controls that go in here enforce their own 48dp.
+        */}
+        {left ? <View style={styles.side}>{left}</View> : null}
         {brand ? (
           <Image
             source={require('../../assets/brand-mark.png')}
@@ -64,7 +70,7 @@ export function AppBar({ title, subtitle, left, right, flat = false, brand = fal
             </Text>
           ) : null}
         </View>
-        <View style={[styles.side, styles.sideRight]}>{right}</View>
+        {right ? <View style={[styles.side, styles.sideRight]}>{right}</View> : null}
       </View>
     </View>
   );
