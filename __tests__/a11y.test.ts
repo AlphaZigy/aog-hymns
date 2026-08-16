@@ -81,6 +81,20 @@ describe('touch targets', () => {
     expect(touchable).toContain('minWidth: MIN_TOUCH_TARGET');
     expect(touchable).toContain('minHeight: MIN_TOUCH_TARGET');
   });
+
+  /**
+   * Regression guard. The tab bar had a fixed height and the app draws edge to
+   * edge, so on Android the system navigation bar covered its lower half and
+   * the tabs could not be pressed at all. The height must include the bottom
+   * safe-area inset, and the inset must be padded out so the pressable area
+   * stays above the system buttons.
+   */
+  it('keeps the tab bar clear of the system navigation bar', () => {
+    const layout = read('app/(tabs)/_layout.tsx');
+    expect(layout).toContain('useSafeAreaInsets');
+    expect(layout).toMatch(/height:\s*BAR_HEIGHT \+ insets\.bottom/);
+    expect(layout).toMatch(/paddingBottom:\s*insets\.bottom/);
+  });
 });
 
 // ------------------------------------------------------------------ labels --

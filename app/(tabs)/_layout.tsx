@@ -1,7 +1,14 @@
 import { Tabs } from 'expo-router';
 import { Platform, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, fontSize } from '@/lib/theme';
 import { Icon, type IconName } from '@/components/Icon';
+
+/**
+ * Height of the pressable part of the bar, before the system inset is added.
+ * iOS is shorter because its home indicator supplies most of the extra room.
+ */
+const BAR_HEIGHT = Platform.select({ ios: 50, default: 64 }) as number;
 
 /**
  * Bottom tabs rather than a drawer.
@@ -12,6 +19,7 @@ import { Icon, type IconName } from '@/components/Icon';
  */
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const icon = (name: IconName) => {
     function TabIcon({ color, focused }: { color: string; focused: boolean }) {
@@ -30,8 +38,14 @@ export default function TabsLayout() {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           // Tab bars are chrome: they should not grow with the reading size.
-          height: Platform.select({ ios: 84, default: 64 }),
+          //
+          // The bar must grow by the bottom safe-area inset and pad it out.
+          // The app draws edge to edge, so the system navigation bar sits on
+          // top of this one; a fixed height put the tabs underneath the phone's
+          // back and home buttons, where the presses never reached them.
+          height: BAR_HEIGHT + insets.bottom,
           paddingTop: 6,
+          paddingBottom: insets.bottom,
         },
         tabBarLabelStyle: { fontSize: fontSize.caption },
         tabBarItemStyle: styles.item,
