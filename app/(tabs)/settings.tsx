@@ -161,7 +161,7 @@ export default function SettingsTab() {
           <InfoRow label="Version" value={Constants.expoConfig?.version ?? '1.0.0'} />
           <InfoRow label="Hymns" value={contentMeta('song_count') ?? '—'} />
           <InfoRow label="Hymnal updated" value={contentMeta('built_at') ?? '—'} />
-          <Text variant="small" tone="muted" style={styles.hint}>
+          <Text variant="caption" tone="muted" style={styles.credit}>
             Assemblies of God Zimbabwe. Hymn texts are reproduced for use in worship.
           </Text>
           <Touchable
@@ -252,6 +252,10 @@ const styles = StyleSheet.create({
   section: { gap: space.sm },
   sectionTitle: { letterSpacing: 1.2, marginBottom: space.xs },
   hint: { marginBottom: space.xs },
+  // A credit line, not a control. It sits between two rows, so it needs to be
+  // visibly smaller than both and carry its own room either side — otherwise it
+  // reads as a label belonging to whichever row it is nearest.
+  credit: { marginTop: space.xs, marginBottom: space.md, lineHeight: 18 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: {
     paddingHorizontal: space.lg,
