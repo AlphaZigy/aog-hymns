@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
-import { Alert, BackHandler, Platform } from 'react-native';
+import { BackHandler, Platform } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { showDialog } from '@/lib/dialog';
 
 /**
  * Confirms before the hardware back button closes the app.
@@ -34,10 +35,12 @@ export function useExitConfirmation(): void {
           promptOpen.current = false;
         };
 
-        Alert.alert(
-          'Close AOG Hymns?',
-          'Your favourites and settings are saved.',
-          [
+        // Back and a tap outside run 'Stay', so every way out clears the guard.
+        showDialog({
+          title: 'Close AOG Hymns?',
+          message: 'Your favourites and settings are saved.',
+          icon: 'exit',
+          buttons: [
             { text: 'Stay', style: 'cancel', onPress: dismiss },
             {
               text: 'Close',
@@ -48,8 +51,7 @@ export function useExitConfirmation(): void {
               },
             },
           ],
-          { cancelable: true, onDismiss: dismiss },
-        );
+        });
 
         return true;
       };

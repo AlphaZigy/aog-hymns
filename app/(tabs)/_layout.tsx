@@ -1,14 +1,14 @@
 import { Tabs } from 'expo-router';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme, fontSize } from '@/lib/theme';
+import { useTheme, fontSize, radius, BOTTOM_BAR_HEIGHT } from '@/lib/theme';
 import { Icon, type IconName } from '@/components/Icon';
 
 /**
  * Height of the pressable part of the bar, before the system inset is added.
  * iOS is shorter because its home indicator supplies most of the extra room.
  */
-const BAR_HEIGHT = Platform.select({ ios: 50, default: 64 }) as number;
+const BAR_HEIGHT = Platform.select({ ios: 50, default: BOTTOM_BAR_HEIGHT }) as number;
 
 /**
  * Bottom tabs rather than a drawer.
@@ -21,9 +21,24 @@ export default function TabsLayout() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
+  /**
+   * The selected tab is marked by a pill behind its icon as well as by colour,
+   * so it reads the same to someone who cannot tell the accent from grey.
+   */
   const icon = (name: IconName) => {
-    function TabIcon({ color, focused }: { color: string; focused: boolean }) {
-      return <Icon name={name} size={22} color={color} filled={focused && name === 'heart'} />;
+    function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
+      return (
+        <View
+          style={[styles.indicator, focused && { backgroundColor: colors.accentSoft }]}
+        >
+          <Icon
+            name={name}
+            size={22}
+            color={String(color)}
+            filled={focused && name === 'heart'}
+          />
+        </View>
+      );
     }
     return TabIcon;
   };
@@ -73,4 +88,11 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   item: { paddingVertical: 4 },
+  indicator: {
+    width: 56,
+    height: 30,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

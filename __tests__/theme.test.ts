@@ -56,8 +56,21 @@ describe.each(Object.entries(palettes))('%s palette', (_name, p: Palette) => {
     expect(contrast(p.danger, p.bg)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('text on a danger fill is legible', () => {
+    expect(contrast(p.onAccent, p.danger)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the danger colour still reads against its own soft fill', () => {
+    expect(contrast(p.danger, p.dangerSoft)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('the accent still reads against its own soft fill', () => {
     expect(contrast(p.accent, p.accentSoft)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('snackbar text and its action are legible on the snackbar', () => {
+    expect(contrast(p.onInverse, p.inverseSurface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(p.inverseAccent, p.inverseSurface)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('defines every colour role as a concrete value', () => {

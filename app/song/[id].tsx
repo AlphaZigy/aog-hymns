@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
   ScrollView,
   Share,
   StyleSheet,
+  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -11,18 +12,22 @@ import {
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { getSong, listSongs, type Song, type SongSummary } from '@/lib/db/repository';
-import { useTheme, space, fontFamily, fontSize } from '@/lib/theme';
+import { useTheme, space, fontFamily, fontSize, readingMeasure, BOTTOM_BAR_HEIGHT } from '@/lib/theme';
 import { useSettings } from '@/lib/store/settings';
 import { useLibrary, useIsFavourite } from '@/lib/store/library';
 import { announce, useReduceMotion } from '@/lib/a11y';
+import { haptics } from '@/lib/system/haptics';
+import { showDialog } from '@/lib/dialog';
+import { showToast } from '@/lib/toast';
 import { AppBar } from '@/components/AppBar';
 import { IconButton, Touchable } from '@/components/Touchable';
 import { Text } from '@/components/Text';
-import { Verse } from '@/components/Verse';
+import { Icon } from '@/components/Icon';
+import { HymnText } from '@/components/HymnText';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function SongReader() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -76,29 +81,38 @@ export default function SongReader() {
    * Keeps the page in step when the route changes underneath a mounted reader —
    * arriving from search, or following a deep link while already reading.
    *
-   * This no-ops during normal swiping: `onMomentumEnd` sets the index first and
-   * then the param, so by the time this runs the two already agree.
+   * Worked out during render, the way React recommends for state that follows
+   * a prop, rather than in an effect that would paint the old hymn first. It
+   * no-ops during normal swiping: `onMomentumEnd` sets the index before the
+   * param, so by the time the param changes the two already agree. Only a
+   * genuine jump records a `jump`, which the effect below scrolls to.
    */
-  useEffect(() => {
-    if (!id || songs[index]?.id === id) return;
+  const [route, setRoute] = useState<{ id: string | undefined; jump: number | null }>({
+    id,
+    jump: null,
+  });
+  if (route.id !== id) {
     const target = songs.findIndex((s) => s.id === id);
-    if (target < 0) return;
-    setIndex(target);
-    listRef.current?.scrollToIndex({ index: target, animated: false });
-  }, [id, songs, index]);
+    const jump = target >= 0 && target !== index ? target : null;
+    setRoute({ id, jump });
+    if (jump !== null) setIndex(jump);
+  }
+  useEffect(() => {
+    if (route.jump !== null) listRef.current?.scrollToIndex({ index: route.jump, animated: false });
+  }, [route]);
 
   /**
    * Re-anchors the pager after a geometry change so rotating the phone keeps
    * you on the same hymn instead of landing between two pages.
    *
-   * The index is read through a ref on purpose: this should fire when the
-   * measurements change, not every time the page does.
+   * An effect event, on purpose: this should fire when the measurements
+   * change, reading whatever page is current — not every time the page does.
    */
-  const indexRef = useRef(index);
-  indexRef.current = index;
+  const reanchor = useEffectEvent(() => {
+    listRef.current?.scrollToIndex({ index, animated: false });
+  });
   useEffect(() => {
-    if (size.width <= 0) return;
-    listRef.current?.scrollToIndex({ index: indexRef.current, animated: false });
+    if (size.width > 0) reanchor();
   }, [size.width]);
 
   // Record the visit for "recently read". Runs on settle, not on every frame.
@@ -136,7 +150,7 @@ export default function SongReader() {
   const goTo = useCallback(
     (target: number) => {
       if (target < 0 || target >= songs.length) return;
-      void Haptics.selectionAsync();
+      haptics.select();
       listRef.current?.scrollToIndex({ index: target, animated: !reduceMotion });
       setIndex(target);
       const song = songs[target];
@@ -148,12 +162,39 @@ export default function SongReader() {
     [songs, reduceMotion, router],
   );
 
+  /**
+   * The heart fills or empties at once — that is the acknowledgement. The
+   * snackbar says where the hymn went, and taking one *out* can be undone,
+   * since a heart is an easy thing to brush while turning pages.
+   */
   const onFavourite = useCallback(() => {
     if (!current) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    toggleFavourite(current.id);
-    announce(isFavourite ? 'Removed from favourites' : 'Added to favourites');
+    haptics.tap();
+    const songId = current.id;
+    toggleFavourite(songId);
+    showToast(
+      isFavourite
+        ? {
+            message: 'Removed from Favourites',
+            icon: 'heart',
+            action: { label: 'Undo', onPress: () => toggleFavourite(songId) },
+          }
+        : { message: 'Saved to Favourites', icon: 'heart' },
+    );
   }, [current, toggleFavourite, isFavourite]);
+
+  /**
+   * The correction form is on the website, so this is where a reader who has
+   * spotted a wrong word goes. It opens the page for *this* hymn, not the
+   * index — they should not have to find again what they are already reading.
+   */
+  const onReport = useCallback(() => {
+    if (!current) return;
+    router.push({
+      pathname: '/report',
+      params: { collection: current.collection, number: current.number, title: current.title },
+    });
+  }, [current, router]);
 
   const onShare = useCallback(async () => {
     if (!current) return;
@@ -162,16 +203,71 @@ export default function SongReader() {
     const body = song.verses
       .map((v) => (v.label ? `${v.label}\n${v.body}` : v.body))
       .join('\n\n');
-    await Share.share({
-      title: song.title,
-      message: `${song.title} (${song.number})\n\n${body}`,
-    });
+    try {
+      await Share.share({
+        title: song.title,
+        message: `${song.title} (${song.number})\n\n${body}`,
+      });
+    } catch {
+      showToast({ message: 'Sharing isn’t available right now. Try Copy instead.' });
+    }
   }, [current]);
+
+  /**
+   * Copying has no visible result of its own, so without the snackbar a
+   * sighted reader had no way to know it had worked.
+   */
+  const onCopy = useCallback(async () => {
+    if (!current) return;
+    const song = getSong(current.id);
+    if (!song) return;
+    try {
+      await Clipboard.setStringAsync(
+        `${song.title} (${song.number})\n\n${song.verses.map((v) => v.body).join('\n\n')}`,
+      );
+      haptics.success();
+      showToast({ message: 'Hymn copied', icon: 'copy' });
+    } catch {
+      showToast({ message: 'Couldn’t copy the hymn. Try Share instead.' });
+    }
+  }, [current]);
+
+  /**
+   * Secondary actions live in a sheet rather than across the bars: each is
+   * used now and then, and together they crowded out the two that matter in
+   * a service — turning the page and keeping a hymn.
+   */
+  const onMore = useCallback(() => {
+    if (!current) return;
+    showDialog({
+      presentation: 'sheet',
+      title: current.title,
+      message: `Hymn ${current.number}`,
+      buttons: [
+        { text: 'Share', icon: 'share', onPress: () => void onShare() },
+        { text: 'Copy words', icon: 'copy', onPress: () => void onCopy() },
+        { text: 'Report a mistake', icon: 'flag', onPress: onReport },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+    });
+  }, [current, onShare, onCopy, onReport]);
 
   if (!current) {
     return (
-      <View style={[styles.fill, styles.center, { backgroundColor: colors.bg }]}>
-        <Text tone="muted">This hymn could not be found.</Text>
+      <View style={[styles.fill, { backgroundColor: colors.bg }]}>
+        <AppBar
+          flat
+          title="Hymn not found"
+          left={
+            <IconButton name="arrow-left" accessibilityLabel="Back" onPress={() => router.back()} />
+          }
+        />
+        <EmptyState
+          icon="book"
+          title="This hymn isn’t here"
+          message="The link may be from an older version of the hymnal. You can find it again by number or title."
+          action={{ label: 'Browse hymns', onPress: () => router.replace('/') }}
+        />
       </View>
     );
   }
@@ -184,18 +280,6 @@ export default function SongReader() {
         subtitle={`${current.number} · ${index + 1} of ${songs.length}`}
         left={
           <IconButton name="arrow-left" accessibilityLabel="Back" onPress={() => router.back()} />
-        }
-        right={
-          <View style={styles.actions}>
-            <IconButton
-              name="heart"
-              filled={isFavourite}
-              color={isFavourite ? colors.accent : undefined}
-              accessibilityLabel={isFavourite ? 'Remove from favourites' : 'Add to favourites'}
-              onPress={onFavourite}
-            />
-            <IconButton name="share" accessibilityLabel="Share this hymn" onPress={onShare} />
-          </View>
         }
       />
 
@@ -235,6 +319,8 @@ export default function SongReader() {
               height={size.height}
               readingSize={readingSize}
               showVerseNumbers={showVerseNumbers}
+              insetLeft={insets.left}
+              insetRight={insets.right}
             />
           )}
         />
@@ -244,17 +330,12 @@ export default function SongReader() {
       <ReaderBar
         index={index}
         total={songs.length}
-        bottomInset={insets.bottom}
+        insets={insets}
+        isFavourite={isFavourite}
         onPrev={() => goTo(index - 1)}
         onNext={() => goTo(index + 1)}
-        onCopy={async () => {
-          const song = getSong(current.id);
-          if (!song) return;
-          await Clipboard.setStringAsync(
-            `${song.title} (${song.number})\n\n${song.verses.map((v) => v.body).join('\n\n')}`,
-          );
-          announce('Hymn copied');
-        }}
+        onFavourite={onFavourite}
+        onMore={onMore}
       />
     </View>
   );
@@ -268,6 +349,8 @@ function SongPage({
   height,
   readingSize,
   showVerseNumbers,
+  insetLeft,
+  insetRight,
 }: {
   summary: SongSummary;
   width: number;
@@ -281,7 +364,11 @@ function SongPage({
   height: number;
   readingSize: number;
   showVerseNumbers: boolean;
+  /** Landscape safe areas, so a notch never sits over the first letters of a line. */
+  insetLeft: number;
+  insetRight: number;
 }) {
+  const { fontScale } = useWindowDimensions();
   /**
    * Derived, not stored in state.
    *
@@ -298,7 +385,13 @@ function SongPage({
       {song ? (
         <ScrollView
           style={styles.fill}
-          contentContainerStyle={styles.page}
+          contentContainerStyle={[
+            styles.page,
+            {
+              paddingLeft: space.xl + insetLeft,
+              paddingRight: space.xl + insetRight,
+            },
+          ]}
           showsVerticalScrollIndicator={false}
           // Lets a horizontal swipe start even when the finger lands on text.
           directionalLockEnabled
@@ -307,24 +400,22 @@ function SongPage({
           scrollEventThrottle={16}
         >
           {/*
-            Caps the measure. On a phone this is a no-op, but in landscape or on
-            a tablet an uncapped column runs to 100+ characters a line, which is
-            genuinely hard to read. Centred, so the page stays balanced as the
-            container grows.
+            Caps the measure at about fifty characters, in ems, so it grows with
+            the reading size and the phone's text setting rather than at a fixed
+            width. On a phone this is a no-op, but in landscape or on a tablet an
+            uncapped column runs to 100+ characters a line, which is genuinely
+            hard to read. Centred, so the page stays balanced as it grows.
           */}
-          <View style={styles.measure}>
+          <View style={[styles.measure, { maxWidth: readingMeasure(readingSize, fontScale) }]}>
             <Text style={styles.pageTitle} accessibilityRole="header">
               {song.title}
             </Text>
-            {song.verses.map((verse) => (
-              <Verse
-                key={verse.ordinal}
-                verse={verse}
-                language={song.language}
-                size={readingSize}
-                showNumber={showVerseNumbers}
-              />
-            ))}
+            <HymnText
+              verses={song.verses}
+              language={song.language}
+              size={readingSize}
+              showNumbers={showVerseNumbers}
+            />
           </View>
         </ScrollView>
       ) : null}
@@ -334,20 +425,29 @@ function SongPage({
 
 // ------------------------------------------------------------------- bar ---
 
+/**
+ * Everything used during a service, along the bottom edge where the thumb
+ * already is: back a hymn, keep it, the rest, forward a hymn. The paging pair
+ * sits at the outer edges so it can be found without looking.
+ */
 function ReaderBar({
   index,
   total,
-  bottomInset,
+  insets,
+  isFavourite,
   onPrev,
   onNext,
-  onCopy,
+  onFavourite,
+  onMore,
 }: {
   index: number;
   total: number;
-  bottomInset: number;
+  insets: { bottom: number; left: number; right: number };
+  isFavourite: boolean;
   onPrev: () => void;
   onNext: () => void;
-  onCopy: () => void;
+  onFavourite: () => void;
+  onMore: () => void;
 }) {
   const { colors } = useTheme();
   const atStart = index === 0;
@@ -358,7 +458,9 @@ function ReaderBar({
       style={[
         styles.bar,
         {
-          paddingBottom: bottomInset || space.sm,
+          paddingBottom: insets.bottom,
+          paddingLeft: space.sm + insets.left,
+          paddingRight: space.sm + insets.right,
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
         },
@@ -371,23 +473,41 @@ function ReaderBar({
         onPress={onPrev}
         style={[styles.navButton, atStart && styles.disabled]}
       >
-        <Text tone={atStart ? 'faint' : 'accent'} font="title">
+        <Icon name="chevron-left" size={20} color={atStart ? colors.inkFaint : colors.accent} />
+        <Text tone={atStart ? 'faint' : 'accent'} font="title" maxFontSizeMultiplier={1.3}>
           Previous
         </Text>
       </Touchable>
 
-      <IconButton name="copy" accessibilityLabel="Copy hymn text" onPress={onCopy} size={20} />
+      <View style={styles.barActions}>
+        <IconButton
+          name="heart"
+          filled={isFavourite}
+          color={isFavourite ? colors.accent : colors.inkMuted}
+          accessibilityLabel={isFavourite ? 'Remove from favourites' : 'Add to favourites'}
+          accessibilityState={{ selected: isFavourite }}
+          onPress={onFavourite}
+        />
+        <IconButton
+          name="more"
+          color={colors.inkMuted}
+          accessibilityLabel="More options"
+          accessibilityHint="Share, copy, or report a mistake"
+          onPress={onMore}
+        />
+      </View>
 
       <Touchable
         accessibilityLabel="Next hymn"
         accessibilityState={{ disabled: atEnd }}
         disabled={atEnd}
         onPress={onNext}
-        style={[styles.navButton, atEnd && styles.disabled]}
+        style={[styles.navButton, styles.navButtonEnd, atEnd && styles.disabled]}
       >
-        <Text tone={atEnd ? 'faint' : 'accent'} font="title">
+        <Text tone={atEnd ? 'faint' : 'accent'} font="title" maxFontSizeMultiplier={1.3}>
           Next
         </Text>
+        <Icon name="chevron-right" size={20} color={atEnd ? colors.inkFaint : colors.accent} />
       </Touchable>
     </View>
   );
@@ -395,16 +515,13 @@ function ReaderBar({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center' },
   page: {
-    paddingHorizontal: space.xl,
     paddingTop: space.md,
     // Room to breathe past the last verse, so the hymn does not end flush
     // against the reader bar.
     paddingBottom: space.xxxl,
   },
-  measure: { width: '100%', maxWidth: 620, alignSelf: 'center' },
+  measure: { width: '100%', alignSelf: 'center' },
   pageTitle: {
     fontFamily: fontFamily.title,
     fontSize: fontSize.headline,
@@ -414,10 +531,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
+    minHeight: BOTTOM_BAR_HEIGHT,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  navButton: { paddingHorizontal: space.md, justifyContent: 'center' },
+  barActions: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  navButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingLeft: space.xs,
+    paddingRight: space.md,
+    minWidth: 104,
+  },
+  navButtonEnd: { justifyContent: 'flex-end', paddingLeft: space.md, paddingRight: space.xs },
   disabled: { opacity: 0.4 },
 });

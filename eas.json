@@ -1,7 +1,7 @@
 {
   "cli": {
     "version": ">= 16.28.0",
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
@@ -20,18 +20,18 @@
     "production": {
       "node": "22.13.1",
       "developmentClient": false,
-      "autoIncrement": true,
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "autoIncrement": "version"
       }
     },
     "production-apk": {
-       "node": "22.13.1",
-       "developmentClient": false,
-      "autoIncrement": true,
+      "node": "22.13.1",
+      "developmentClient": false,
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
+        "buildType": "apk",
+        "autoIncrement": "version"
       }
     }
   },

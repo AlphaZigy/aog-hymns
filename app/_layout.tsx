@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ThemeProvider, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import * as SplashScreen from 'expo-splash-screen';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as SystemUI from 'expo-system-ui';
@@ -12,8 +10,11 @@ import { useFonts } from 'expo-font';
 import { initContentDatabase } from '@/lib/db/content';
 import { useHideSystemBars } from '@/lib/system/immersive';
 import { useSettings } from '@/lib/store/settings';
+import { useDialogs } from '@/lib/dialog';
 import { useTheme } from '@/lib/theme';
 import { ErrorBoundary as AppErrorBoundary } from '@/components/ErrorBoundary';
+import { DialogHost } from '@/components/DialogHost';
+import { ToastHost } from '@/components/ToastHost';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Already hidden, or the module is unavailable in this environment.
@@ -32,9 +33,8 @@ if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
 export { ErrorBoundary } from 'expo-router';
 
 export default function RootLayout() {
-  // Only the static faces are loaded. The variable ones (Outfit, Oswald) are
-  // still in assets/fonts but unused — Android resolves their weight axis
-  // unreliably, which is what made verse text look thin. See theme/tokens.ts.
+  // Only static faces: Android resolves a variable font's weight axis
+  // unreliably, which once made verse text look thin. See theme/tokens.ts.
   const [fontsLoaded, fontError] = useFonts({
     'Poppins-Bold': require('../assets/fonts/Poppins-Bold.ttf'),
     'Poppins-Black': require('../assets/fonts/Poppins-Black.ttf'),
@@ -66,6 +66,7 @@ export default function RootLayout() {
 
 function Shell({ onLayout }: { onLayout: () => void }) {
   const { colors, isDark } = useTheme();
+  const dialogOpen = useDialogs((s) => s.queue.length > 0);
 
   // App-wide rather than per screen, so the bar never flickers between routes.
   useHideSystemBars(useSettings((s) => s.hideSystemBars));
@@ -89,29 +90,44 @@ function Shell({ onLayout }: { onLayout: () => void }) {
   };
 
   return (
-    <GestureHandlerRootView style={styles.fill}>
+    <View style={styles.fill}>
       <SafeAreaProvider>
         <ThemeProvider value={navTheme}>
           <View style={[styles.fill, { backgroundColor: colors.bg }]} onLayout={onLayout}>
             <StatusBar style={isDark ? 'light' : 'dark'} />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.bg },
-                animation: 'slide_from_right',
-              }}
+            {/*
+              While a dialog is up, the app behind it is taken out of the
+              screen reader's reach, so swiping cannot wander past the dialog
+              into a screen the user cannot see.
+            */}
+            <View
+              style={styles.fill}
+              importantForAccessibility={dialogOpen ? 'no-hide-descendants' : 'auto'}
+              accessibilityElementsHidden={dialogOpen}
             >
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="song/[id]" />
-              <Stack.Screen
-                name="search"
-                options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
-              />
-            </Stack>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.bg },
+                  animation: 'slide_from_right',
+                }}
+              >
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="song/[id]" />
+                <Stack.Screen name="report" />
+                <Stack.Screen
+                  name="search"
+                  options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+                />
+              </Stack>
+            </View>
+            {/* Under the dialog host, so a dialog always covers a snackbar. */}
+            <ToastHost />
+            <DialogHost />
           </View>
         </ThemeProvider>
       </SafeAreaProvider>
-    </GestureHandlerRootView>
+    </View>
   );
 }
 

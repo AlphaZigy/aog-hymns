@@ -103,3 +103,50 @@ describe('recently read', () => {
     expect(useLibrary.getState().recents.length).toBeLessThanOrEqual(12);
   });
 });
+
+describe('undo after clearing', () => {
+  beforeEach(reset);
+
+  it('puts cleared favourites back', () => {
+    const { toggleFavourite, clearFavourites, restoreFavourites } = useLibrary.getState();
+    toggleFavourite('aog-hymnal:1');
+    toggleFavourite('aog-hymnal:2');
+    const before = useLibrary.getState().favourites;
+
+    clearFavourites();
+    restoreFavourites(before);
+
+    expect([...useLibrary.getState().favourites]).toEqual(['aog-hymnal:1', 'aog-hymnal:2']);
+  });
+
+  it('keeps a favourite added between the clear and the undo', () => {
+    const { toggleFavourite, clearFavourites, restoreFavourites } = useLibrary.getState();
+    toggleFavourite('aog-hymnal:1');
+    const before = useLibrary.getState().favourites;
+
+    clearFavourites();
+    toggleFavourite('aog-hymnal:9');
+    restoreFavourites(before);
+
+    const after = useLibrary.getState().favourites;
+    expect(after.has('aog-hymnal:1')).toBe(true);
+    expect(after.has('aog-hymnal:9')).toBe(true);
+  });
+
+  it('puts cleared history back, after anything opened since', () => {
+    const { noteVisit, clearRecents, restoreRecents } = useLibrary.getState();
+    noteVisit({ id: 'aog-hymnal:1', title: 'One', number: '1' });
+    noteVisit({ id: 'aog-hymnal:2', title: 'Two', number: '2' });
+    const before = useLibrary.getState().recents;
+
+    clearRecents();
+    noteVisit({ id: 'aog-hymnal:3', title: 'Three', number: '3' });
+    restoreRecents(before);
+
+    expect(useLibrary.getState().recents.map((r) => r.songId)).toEqual([
+      'aog-hymnal:3',
+      'aog-hymnal:2',
+      'aog-hymnal:1',
+    ]);
+  });
+});

@@ -5,7 +5,7 @@ import { useTheme } from '@/lib/theme';
  * A hand-picked icon set drawn as SVG geometry rather than an icon font.
  *
  * An icon font ships every glyph in the family — around 130KB for a set where
- * this app uses thirteen. These are a few hundred bytes total and scale cleanly
+ * this app uses eighteen. These are a few hundred bytes total and scale cleanly
  * at any size. All are on a 24×24 grid with a 2px stroke so they sit together.
  *
  * Keep this list honest: every name here should be reachable from a screen.
@@ -15,6 +15,9 @@ export type IconName =
   | 'close'
   | 'heart'
   | 'chevron-right'
+  | 'chevron-left'
+  | 'check'
+  | 'more'
   | 'arrow-left'
   | 'trash'
   | 'share'
@@ -23,7 +26,9 @@ export type IconName =
   | 'music'
   | 'sun'
   | 'moon'
-  | 'copy';
+  | 'copy'
+  | 'flag'
+  | 'exit';
 
 type Props = {
   name: IconName;
@@ -71,6 +76,15 @@ export function Icon({ name, size = 24, color, filled = false }: Props) {
         />
       )}
       {name === 'chevron-right' && <Polyline points="9 18 15 12 9 6" />}
+      {name === 'chevron-left' && <Polyline points="15 18 9 12 15 6" />}
+      {name === 'check' && <Polyline points="20 6 9 17 4 12" />}
+      {name === 'more' && (
+        <>
+          <Circle cx={5} cy={12} r={1.5} fill={stroke} />
+          <Circle cx={12} cy={12} r={1.5} fill={stroke} />
+          <Circle cx={19} cy={12} r={1.5} fill={stroke} />
+        </>
+      )}
       {name === 'arrow-left' && (
         <>
           <Line x1={19} y1={12} x2={5} y2={12} />
@@ -138,6 +152,20 @@ export function Icon({ name, size = 24, color, filled = false }: Props) {
           <Path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
         </>
       )}
-      </Svg>
+
+      {name === 'flag' && (
+        <>
+          <Path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V4s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+          <Line x1="4" y1="22" x2="4" y2="15" />
+        </>
+      )}
+      {name === 'exit' && (
+        <>
+          <Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <Polyline points="16 17 21 12 16 7" />
+          <Line x1={21} y1={12} x2={9} y2={12} />
+        </>
+      )}
+    </Svg>
   );
 }

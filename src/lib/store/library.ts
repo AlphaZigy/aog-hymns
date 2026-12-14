@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { kvStorage } from '../db/user-db';
 
-type Recent = { songId: string; title: string; number: string; at: number };
+export type Recent = { songId: string; title: string; number: string; at: number };
 
 type LibraryState = {
   /**
@@ -14,8 +14,11 @@ type LibraryState = {
   recents: Recent[];
   toggleFavourite: (songId: string) => void;
   clearFavourites: () => void;
+  /** Puts back a set taken earlier — what "Undo" after clearing runs. */
+  restoreFavourites: (favourites: Set<string>) => void;
   noteVisit: (song: { id: string; title: string; number: string }) => void;
   clearRecents: () => void;
+  restoreRecents: (recents: Recent[]) => void;
 };
 
 const MAX_RECENTS = 12;
@@ -37,6 +40,11 @@ export const useLibrary = create<LibraryState>()(
 
       clearFavourites: () => set({ favourites: new Set() }),
 
+      // Merged rather than replaced: anything favourited between the clear and
+      // the undo is kept as well.
+      restoreFavourites: (previous) =>
+        set((s) => ({ favourites: new Set([...previous, ...s.favourites]) })),
+
       noteVisit: (song) =>
         set((s) => ({
           recents: [
@@ -46,6 +54,17 @@ export const useLibrary = create<LibraryState>()(
         })),
 
       clearRecents: () => set({ recents: [] }),
+
+      restoreRecents: (previous) =>
+        set((s) => {
+          const fresh = new Set(s.recents.map((r) => r.songId));
+          return {
+            recents: [...s.recents, ...previous.filter((r) => !fresh.has(r.songId))].slice(
+              0,
+              MAX_RECENTS,
+            ),
+          };
+        }),
     }),
     {
       name: 'library',

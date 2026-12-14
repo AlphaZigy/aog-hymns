@@ -9,7 +9,10 @@ type Props = {
   subtitle?: string;
   left?: ReactNode;
   right?: ReactNode;
-  /** Renders flat against the content, for the reader where chrome should recede. */
+  /**
+   * Renders flat against the page, for the reader, where chrome should recede
+   * behind the hymn. Every other header carries the brand tint.
+   */
   flat?: boolean;
   /** Shows the AOG emblem before the title. Used on the app's home surface. */
   brand?: boolean;
@@ -29,11 +32,12 @@ export function AppBar({ title, subtitle, left, right, flat = false, brand = fal
   return (
     <View
       style={[
-        styles.bar,
         {
           paddingTop: insets.top,
-          backgroundColor: flat ? colors.bg : colors.surface,
-          borderBottomColor: flat ? 'transparent' : colors.border,
+          // In landscape the notch is on a side; keep controls out from under it.
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+          backgroundColor: flat ? colors.bg : colors.accentSoft,
         },
       ]}
     >
@@ -77,7 +81,6 @@ export function AppBar({ title, subtitle, left, right, flat = false, brand = fal
 }
 
 const styles = StyleSheet.create({
-  bar: { borderBottomWidth: StyleSheet.hairlineWidth },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,8 +1,6 @@
 import { contentDb } from './content';
 import { toMatchExpression, isNumberQuery } from './fts';
 
-export { toMatchExpression, isNumberQuery };
-
 export type SongSummary = {
   id: string;
   collection: string;

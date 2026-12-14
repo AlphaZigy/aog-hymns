@@ -7,7 +7,7 @@ import { useTheme, fontFamily, fontSize } from '@/lib/theme';
  * React Native already multiplies fontSize by the OS scale; we never do that
  * ourselves. This ceiling stops a 300% system setting from making the interface
  * unusable, while still honouring the large sizes people actually set.
- * Verse bodies opt out of the cap — see `Verse.tsx`.
+ * Hymn text opts out of the cap — see `HymnText.tsx`.
  */
 const MAX_FONT_SCALE = 1.6;
 
@@ -66,7 +66,7 @@ export function Text({
 }
 
 const styles = StyleSheet.create({
-  // Oswald is condensed; a little tracking stops numerals from crowding.
+  // A little tracking stops bold numerals from crowding.
   numeral: { letterSpacing: 0.3, fontVariant: ['tabular-nums'] },
   title: { letterSpacing: 0.1 },
   center: { textAlign: 'center' },

@@ -43,6 +43,23 @@ export type Palette = {
   onAccent: string;
   selection: string;
   danger: string;
+  /** The tinted disc behind a destructive dialog's icon. */
+  dangerSoft: string;
+  /** Dims the app behind a dialog. Translucent, so not a contrast pair. */
+  scrim: string;
+  /** Dialog shadow. Translucent, so not a contrast pair. */
+  shadow: string;
+  /** The Android press ripple. Translucent, so it tints whatever it lands on. */
+  ripple: string;
+  /**
+   * The snackbar's ground: the opposite end of the palette from the page, so a
+   * confirmation stands out from every screen without needing a border.
+   */
+  inverseSurface: string;
+  /** Text on `inverseSurface`. */
+  onInverse: string;
+  /** The snackbar's action ("Undo"), legible on `inverseSurface`. */
+  inverseAccent: string;
 };
 
 /** Neutrals carry a slight warm bias toward the brand rather than being pure grey. */
@@ -59,6 +76,13 @@ const lightPalette: Palette = {
   onAccent: '#FFFFFF',
   selection: brand[90],
   danger: '#A81F16',
+  dangerSoft: '#FBE6E4',
+  scrim: 'rgba(28, 25, 23, 0.5)',
+  shadow: 'rgba(28, 25, 23, 0.22)',
+  ripple: 'rgba(118, 32, 6, 0.12)',
+  inverseSurface: '#2A2422',
+  onInverse: '#F0EBE9',
+  inverseAccent: brand[80],
 };
 
 const darkPalette: Palette = {
@@ -76,6 +100,13 @@ const darkPalette: Palette = {
   onAccent: '#1C1917',
   selection: brand[30],
   danger: '#FF8279',
+  dangerSoft: '#3B1C19',
+  scrim: 'rgba(0, 0, 0, 0.66)',
+  shadow: 'rgba(0, 0, 0, 0.5)',
+  ripple: 'rgba(219, 154, 131, 0.16)',
+  inverseSurface: '#F0EBE9',
+  onInverse: '#1C1917',
+  inverseAccent: brand[40],
 };
 
 export const palettes = { light: lightPalette, dark: darkPalette };
@@ -92,7 +123,7 @@ export const space = {
   xxxl: 48,
 } as const;
 
-export const radius = { sm: 6, md: 10, pill: 999 } as const;
+export const radius = { sm: 6, md: 10, lg: 16, xl: 28, pill: 999 } as const;
 
 /**
  * Running text uses the platform font; only the display faces are shipped.
@@ -127,10 +158,16 @@ export const fontFamily = {
  * this file should hardcode a size.
  */
 export const fontSize = {
-  caption: 12,
-  small: 13,
-  body: 15,
-  bodyLg: 17,
+  /** Metadata only — counts, section labels, tab labels. Never running text. */
+  caption: 13,
+  /** Secondary lines under a primary one: row previews, setting hints. */
+  small: 14,
+  /**
+   * The floor for anything read as a sentence. 16 is the size below which
+   * reading strains and iOS zooms into a focused field.
+   */
+  body: 16,
+  bodyLg: 18,
   title: 20,
   headline: 24,
 } as const;
@@ -143,6 +180,16 @@ export const fontSize = {
  * the larger figure satisfies each.
  */
 export const MIN_TOUCH_TARGET = 48;
+
+/**
+ * Height of the bars along the bottom edge — the tab bar and the reader's bar —
+ * before the system inset is added. Shared so that anything floating above
+ * them (the snackbar, the search bar) clears both without measuring.
+ */
+export const BOTTOM_BAR_HEIGHT = 64;
+
+/** The widest a list or form column grows on a tablet or in landscape. */
+export const CONTENT_MAX_WIDTH = 720;
 
 /**
  * Reading sizes for verse text, in points. The user picks one; the OS font
@@ -164,3 +211,23 @@ export type ReadingSize = keyof typeof readingSizes;
  * it much easier to keep your place while singing.
  */
 export const READING_LINE_HEIGHT = 1.62;
+
+/**
+ * The longest a line of hymn text may run, in ems.
+ *
+ * Comfortable reading is 35–50 characters a line; at an average glyph width
+ * of about half an em, 26em lands near 50. On a phone the screen is narrower
+ * than this, so it only takes effect in landscape and on tablets.
+ */
+const READING_MEASURE_EM = 26;
+
+/**
+ * The column width for hymn text, in layout points.
+ *
+ * This is a *width*, so unlike a font size React Native does not scale it for
+ * us: the OS text-size multiplier has to be applied here for the column to
+ * keep the same number of characters per line as the text grows.
+ */
+export function readingMeasure(size: number, osTextScale: number): number {
+  return Math.round(size * osTextScale * READING_MEASURE_EM);
+}

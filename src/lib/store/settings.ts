@@ -16,7 +16,6 @@ type SettingsState = {
   setKeepScreenOn: (v: boolean) => void;
   setShowVerseNumbers: (v: boolean) => void;
   setHideSystemBars: (v: boolean) => void;
-  reset: () => void;
 };
 
 const defaults = {
@@ -36,7 +35,6 @@ export const useSettings = create<SettingsState>()(
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
       setShowVerseNumbers: (showVerseNumbers) => set({ showVerseNumbers }),
       setHideSystemBars: (hideSystemBars) => set({ hideSystemBars }),
-      reset: () => set(defaults),
     }),
     {
       name: 'settings',

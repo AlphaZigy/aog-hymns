@@ -7,6 +7,7 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
     "verbatimModuleSyntax": false,
+    "types": ["jest", "node"],
     "paths": {
       "@/*": ["./src/*"]
     }

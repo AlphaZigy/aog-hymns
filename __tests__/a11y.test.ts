@@ -10,7 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { palettes, MIN_TOUCH_TARGET } from '@/lib/theme/tokens';
+import { palettes, fontSize, MIN_TOUCH_TARGET, readingSizes } from '@/lib/theme/tokens';
 
 const ROOT = path.join(__dirname, '..');
 
@@ -56,16 +56,52 @@ describe.each(Object.entries(palettes))('%s palette, as actually combined', (_na
     ['count bar on page', p.inkFaint, p.bg],
     ['inactive tab label on tab bar', p.inkFaint, p.surface],
     ['active tab label on tab bar', p.accent, p.surface],
-    ['hymn number on its badge', p.accent, p.accentSoft],
+    ['hymn number in a list row', p.accent, p.bg],
+    ['header title on the tinted header', p.ink, p.accentSoft],
+    ['header subtitle on the tinted header', p.inkMuted, p.accentSoft],
+    ['header icon on the tinted header', p.ink, p.accentSoft],
     ['chip label on selected chip', p.onAccent, p.accent],
     ['settings hint on card', p.inkMuted, p.surface],
     ['search placeholder on field', p.inkFaint, p.surfaceAlt],
     ['destructive action on page', p.danger, p.bg],
     ['reader bar label on bar', p.accent, p.surface],
+    ['dialog message on card', p.inkMuted, p.surface],
+    ['dialog cancel button label', p.ink, p.surfaceAlt],
+    ['dialog confirm button label', p.onAccent, p.accent],
+    ['dialog destructive button label', p.onAccent, p.danger],
+    ['dialog destructive icon on its disc', p.danger, p.dangerSoft],
+    ['active tab icon on its indicator', p.accent, p.accentSoft],
+    ['sheet action label', p.ink, p.surface],
+    ['sheet destructive label', p.danger, p.surface],
+    ['snackbar message', p.onInverse, p.inverseSurface],
+    ['snackbar action', p.inverseAccent, p.inverseSurface],
+    ['keyboard toggle on search field', p.accent, p.surface],
   ];
 
   it.each(pairs)('%s clears 4.5:1', (_label, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// -------------------------------------------------------------- typography --
+
+describe('typography', () => {
+  it('sets running text at 16pt or more', () => {
+    expect(fontSize.body).toBeGreaterThanOrEqual(16);
+    expect(fontSize.bodyLg).toBeGreaterThanOrEqual(16);
+  });
+
+  it('never offers a reading size below 16pt', () => {
+    expect(Math.min(...Object.values(readingSizes))).toBeGreaterThanOrEqual(16);
+  });
+
+  /**
+   * Regression guard. The reading-size chips were drawn at 80% of the size
+   * they named, which put "Small" at 12.8pt — below the floor on the very
+   * control people use when they find text too small.
+   */
+  it('does not shrink interface text below the scale', () => {
+    expect(allSource).not.toMatch(/readingSizes\[[^\]]+\]\s*\*\s*0\./);
   });
 });
 
@@ -94,6 +130,34 @@ describe('touch targets', () => {
     expect(layout).toContain('useSafeAreaInsets');
     expect(layout).toMatch(/height:\s*BAR_HEIGHT \+ insets\.bottom/);
     expect(layout).toMatch(/paddingBottom:\s*insets\.bottom/);
+  });
+});
+
+// -------------------------------------------------------------- thumb reach --
+
+describe('thumb reach', () => {
+  it('keeps the reader\'s favourite in the bottom bar, not the header', () => {
+    const reader = read('app/song/[id].tsx');
+    const header = reader.slice(reader.indexOf('<AppBar\n        flat\n        title={current.title}'));
+    const bar = reader.slice(reader.indexOf('function ReaderBar'));
+    expect(bar).toContain('name="heart"');
+    expect(header.slice(0, header.indexOf('/>\n'))).not.toContain('name="heart"');
+  });
+
+  it('offers a numeric keypad for typing a hymn number', () => {
+    expect(read('app/search.tsx')).toContain("keyboardType={numeric ? 'number-pad' : 'default'}");
+  });
+});
+
+// ------------------------------------------------------------ colour alone --
+
+describe('state is not shown by colour alone', () => {
+  it('ticks the selected chip as well as filling it', () => {
+    expect(read('app/(tabs)/settings.tsx')).toMatch(/selected \? 'check'/);
+  });
+
+  it('marks the active tab with an indicator shape', () => {
+    expect(read('app/(tabs)/_layout.tsx')).toMatch(/focused && \{ backgroundColor: colors\.accentSoft \}/);
   });
 });
 
@@ -149,11 +213,12 @@ describe('font scaling', () => {
     expect(tokens).toMatch(/body:\s*undefined as string \| undefined/);
   });
 
-  it('lets the verse body scale without the interface cap', () => {
-    const verse = read('src/components/Verse.tsx');
-    // The element carrying the hymn text must not cap the OS font scale; the
-    // small verse-number label above it may.
-    const body = verse.slice(verse.indexOf('selectable'), verse.indexOf('{verse.body}'));
+  it('lets the hymn text scale without the interface cap', () => {
+    const hymn = read('src/components/HymnText.tsx');
+    // The Text carrying the hymn must not cap the OS font scale; the small
+    // verse-number spans inside it may.
+    const body = hymn.slice(hymn.indexOf('selectable'), hymn.indexOf('styles.body,'));
+    expect(body.length).toBeGreaterThan(0);
     expect(body).not.toContain('maxFontSizeMultiplier');
   });
 });

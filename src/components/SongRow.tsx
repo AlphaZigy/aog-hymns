@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useTheme, space, radius, fontFamily, fontSize } from '@/lib/theme';
+import { useTheme, space, fontFamily, fontSize } from '@/lib/theme';
 import { useIsFavourite } from '@/lib/store/library';
 import type { SongSummary } from '@/lib/db/repository';
 import { Text } from './Text';
@@ -28,9 +28,9 @@ export const SongRow = memo(function SongRow({ song, onPress }: Props) {
       onPress={() => onPress(song)}
       accessibilityLabel={`${song.title}, number ${song.number}${isFavourite ? ', favourite' : ''}`}
       accessibilityHint="Opens the hymn"
-      style={[styles.row, { borderBottomColor: colors.border }]}
+      style={styles.row}
     >
-      <View style={[styles.badge, { backgroundColor: colors.accentSoft }]}>
+      <View style={styles.badge}>
         <Text
           style={[styles.number, { color: colors.accent }]}
           maxFontSizeMultiplier={1.3}
@@ -51,9 +51,18 @@ export const SongRow = memo(function SongRow({ song, onPress }: Props) {
 
       {isFavourite ? <Icon name="heart" size={16} color={colors.accent} filled /> : null}
       <Icon name="chevron-right" size={18} color={colors.inkFaint} />
+
+      {/*
+        Starts under the title rather than at the screen edge, so the numbers
+        read as one unbroken column and the rows group by their text.
+      */}
+      <View style={[styles.divider, { backgroundColor: colors.border }]} />
     </Touchable>
   );
 });
+
+/** Wide enough for a three-digit number, so every row's text starts in line. */
+const BADGE_WIDTH = 44;
 
 const styles = StyleSheet.create({
   row: {
@@ -62,16 +71,8 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  badge: {
-    minWidth: 44,
-    height: 36,
-    paddingHorizontal: space.sm,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  badge: { width: BADGE_WIDTH, alignItems: 'center', justifyContent: 'center' },
   number: {
     fontFamily: fontFamily.numeral,
     fontSize: fontSize.bodyLg,
@@ -79,4 +80,11 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, gap: 2 },
   preview: { opacity: 0.9 },
+  divider: {
+    position: 'absolute',
+    bottom: 0,
+    left: space.lg + BADGE_WIDTH + space.md,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+  },
 });

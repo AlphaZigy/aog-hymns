@@ -4,11 +4,10 @@ import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listSongs, type SongSummary } from '@/lib/db/repository';
-import { useTheme, space } from '@/lib/theme';
+import { useTheme, space, CONTENT_MAX_WIDTH } from '@/lib/theme';
 import { AppBar } from '@/components/AppBar';
 import { IconButton } from '@/components/Touchable';
 import { SongRow } from '@/components/SongRow';
-import { Text } from '@/components/Text';
 
 type Props = {
   collectionId: string;
@@ -23,6 +22,11 @@ type Props = {
  * Hymns and Mission Songs were two near-identical screens in the previous
  * version. They are the same screen with a different collection id — adding a
  * third hymnal later is a row in the database, not another file.
+ *
+ * The screen has one job — get to a hymn — and two ways to do it: scroll the
+ * list, or search from the header. The count that used to sit in a bar of its
+ * own is now the header's subtitle, one less band between the title and the
+ * first hymn.
  */
 export function CollectionScreen({ collectionId, title, brand = false }: Props) {
   const router = useRouter();
@@ -47,6 +51,7 @@ export function CollectionScreen({ collectionId, title, brand = false }: Props) 
       <AppBar
         brand={brand}
         title={title}
+        subtitle={`${songs.length} ${songs.length === 1 ? 'hymn' : 'hymns'}`}
         right={
           <IconButton
             name="search"
@@ -56,25 +61,23 @@ export function CollectionScreen({ collectionId, title, brand = false }: Props) 
         }
       />
 
+      {/* Capped and centred, so a tablet shows a readable column, not a 1200pt row. */}
       <View
-        style={[styles.countBar, { borderBottomColor: colors.border }]}
-        accessible
-        accessibilityLabel={`${songs.length} ${songs.length === 1 ? 'hymn' : 'hymns'} in ${title}`}
+        style={[
+          styles.column,
+          { paddingLeft: insets.left, paddingRight: insets.right },
+        ]}
       >
-        <Text variant="caption" tone="faint">
-          {songs.length} {songs.length === 1 ? 'hymn' : 'hymns'}
-        </Text>
+        <FlashList
+          data={songs}
+          renderItem={renderItem}
+          keyExtractor={keyExtractor}
+          contentContainerStyle={{ paddingBottom: space.xl }}
+          keyboardShouldPersistTaps="handled"
+          // Deliberately no removeClippedSubviews: with variable-height rows on
+          // Android it causes blank cells.
+        />
       </View>
-
-      <FlashList
-        data={songs}
-        renderItem={renderItem}
-        keyExtractor={keyExtractor}
-        contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}
-        keyboardShouldPersistTaps="handled"
-        // Deliberately no removeClippedSubviews: with variable-height rows on
-        // Android it causes blank cells.
-      />
     </View>
   );
 }
@@ -88,9 +91,5 @@ const keyExtractor = (item: SongSummary) => item.id;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  countBar: {
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
+  column: { flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
 });
